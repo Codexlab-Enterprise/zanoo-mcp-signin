@@ -127,10 +127,10 @@ export function runStoreConformance(name: string, makeStore: () => Store | Promi
         await s.codes.put(c);
         const a = await s.codes.consume(c.hash, now + 1);
         expect(a.status).toBe("ok");
-        expect(a.record).toMatchObject({ subject: "u1", claims: { a: 1 }, familyId: c.familyId });
+        expect(a.status === "ok" && a.record).toMatchObject({ subject: "u1", claims: { a: 1 }, familyId: c.familyId });
         const b = await s.codes.consume(c.hash, now + 2);
         expect(b.status).toBe("used");
-        expect(b.record.familyId).toBe(c.familyId);
+        expect(b.status === "used" && b.record.familyId).toBe(c.familyId);
         expect((await s.codes.consume(`nope-${rnd()}`, now)).status).toBe("missing");
       });
       it(`consume is atomic: ${PARALLEL} parallel callers, one "ok"`, async () => {
