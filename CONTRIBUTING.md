@@ -33,6 +33,8 @@ Node 20.19+ is needed to use the packages. Development needs Node 22.12+.
 2. Open a pull request, review the versions and CHANGELOGs, merge.
 3. On `main`, the Release workflow publishes every package whose version is not on npm yet, through npm trusted publishing with provenance. No tokens are stored. It can also be started by hand (Actions → Release → Run workflow).
 
+npm tags are chosen by `scripts/publish.mjs`: until a stable version exists, every beta goes to `latest`; after 1.0, stable versions go to `latest` and pre-releases to their own tag (`beta`, `rc`). `node scripts/publish.mjs --dry-run` shows what would be published, with which tag.
+
 To leave beta: `pnpm changeset pre exit`, then step 1.
 
 ## Developer Certificate of Origin
