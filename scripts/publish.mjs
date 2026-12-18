@@ -27,7 +27,10 @@ for (const dir of readdirSync(join(root, "packages"))) {
   }
   const tarball = execFileSync("pnpm", ["pack", "--pack-destination", root], { cwd: pkgDir, encoding: "utf8" }).trim().split("\n").pop();
   const tag = pj.version.includes("-") ? pj.version.split("-")[1].split(".")[0] || "next" : "latest";
-  execFileSync("npm", ["publish", tarball, "--provenance", "--access", "public", "--tag", tag], { stdio: "inherit" });
+  // Provenance is only possible from CI. The very first version of each package is published by
+  // hand (npm only allows trusted publishing for packages that already exist); later ones come from CI.
+  const provenance = process.env.GITHUB_ACTIONS === "true" ? ["--provenance"] : [];
+  execFileSync("npm", ["publish", tarball, ...provenance, "--access", "public", "--tag", tag], { stdio: "inherit" });
   rmSync(tarball);
   console.log(`published ${pj.name}@${pj.version} (${tag})`);
 }
