@@ -1,0 +1,12 @@
+{
+  "name": "example-conformance-server",
+  "private": true,
+  "type": "module",
+  "description": "TEST ONLY: auto-approves every sign-in so conformance tools can run. Never deploy.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@zanoo/mcp-signin": "workspace:*"
+  }
+}

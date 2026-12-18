@@ -1,0 +1,18 @@
+name = "mcp-signin-hono-example"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# nodejs_compat: for the pg driver.
+# global_fetch_strictly_public: REQUIRED. fetch() then refuses private and
+# internal addresses, which the kit's CIMD fetcher cannot check on Workers.
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+[vars]
+PUBLIC_URL = "https://mcp-signin-hono-example.example.workers.dev"
+
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "<your-hyperdrive-id>"
+
+# Secrets (not in this file):
+#   npx mcp-signin keys generate | npx wrangler secret put SIGNING_KEY
+#   npx wrangler secret put DEMO_PASSWORD

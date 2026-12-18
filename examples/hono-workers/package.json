@@ -1,0 +1,23 @@
+{
+  "name": "example-hono-workers",
+  "private": true,
+  "type": "module",
+  "description": "MCP server and sign-in on Cloudflare Workers (Hono, Postgres via Hyperdrive).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "migrate": "node migrate.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@zanoo/mcp-signin": "workspace:*",
+    "@zanoo/mcp-signin-postgres": "workspace:*",
+    "hono": "^5.0.3",
+    "pg": "^8.16.3",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.6"
+  }
+}

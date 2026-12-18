@@ -1,0 +1,22 @@
+{
+  "name": "example-fastify-mongodb",
+  "private": true,
+  "type": "module",
+  "description": "MCP server and sign-in on Fastify with the MongoDB store.",
+  "scripts": {
+    "start": "tsx server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@zanoo/mcp-signin": "workspace:*",
+    "@zanoo/mcp-signin-mongodb": "workspace:*",
+    "fastify": "^5.12.10",
+    "mongodb": "^7.10.1",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0"
+  }
+}
