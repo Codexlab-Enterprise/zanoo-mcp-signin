@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.0.0/schema.json",
+  "changelog": ["@changesets/changelog-github", { "repo": "zanoo/mcp-signin" }],
+  "commit": false,
+  "fixed": [["@zanoo/mcp-signin", "@zanoo/mcp-signin-mongodb", "@zanoo/mcp-signin-redis", "@zanoo/mcp-signin-postgres", "@zanoo/mcp-signin-testkit"]],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": []
+}

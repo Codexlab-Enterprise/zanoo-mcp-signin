@@ -1,0 +1,33 @@
+name: Release
+on:
+  push: { branches: [main] }
+permissions:
+  contents: read
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write        # version PRs and tags
+      pull-requests: write
+      id-token: write        # npm trusted publishing + provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24, cache: pnpm, registry-url: "https://registry.npmjs.org" }
+      - run: npm install -g npm@latest
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm threats:check
+      - uses: changesets/action@e50f8bd80b69c52262e90644bd18cb39b6e23a8e # v2.2.0
+        with:
+          version: pnpm changeset version
+          publish: node scripts/publish.mjs
+          title: "Release: version packages"
+          commit: "Release: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

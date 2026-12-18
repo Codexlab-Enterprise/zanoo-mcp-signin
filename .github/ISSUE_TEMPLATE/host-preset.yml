@@ -1,0 +1,12 @@
+name: Host preset changed
+description: ChatGPT, Claude or another client changed its client id, redirect or rules
+labels: [host-preset]
+body:
+  - type: input
+    id: host
+    attributes: { label: Client }
+    validations: { required: true }
+  - type: textarea
+    id: change
+    attributes: { label: What changed, description: Link to the live document or docs, and the date you checked }
+    validations: { required: true }

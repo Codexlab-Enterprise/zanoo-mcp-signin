@@ -1,0 +1,7 @@
+# Security-critical paths need both maintainers (set the team in GitHub settings).
+*                                   @zanoo/mcp-signin-maintainers
+/packages/mcp-signin/src/server/    @zanoo/mcp-signin-security
+/packages/mcp-signin/src/cimd/      @zanoo/mcp-signin-security
+/packages/mcp-signin/src/crypto.ts  @zanoo/mcp-signin-security
+/packages/mcp-signin/src/resource/  @zanoo/mcp-signin-security
+/THREATS.md                         @zanoo/mcp-signin-security

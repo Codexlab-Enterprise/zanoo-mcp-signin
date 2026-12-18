@@ -265,7 +265,7 @@ describe("configuration", () => {
     await expect(createAuthServer({ ...(await base()), ...(over as object) })).rejects.toBeInstanceOf(ConfigError);
   });
 
-  it("refuses testing.autoApprove in production", async () => {
+  it("refuses testing.autoApprove in production [T-CONF-1]", async () => {
     const before = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
     try {

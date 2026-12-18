@@ -1,0 +1,9 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "schedule": ["before 6am on monday"],
+  "packageRules": [
+    { "matchDepTypes": ["devDependencies"], "automerge": true, "automergeType": "pr" },
+    { "matchPackageNames": ["jose"], "labels": ["security-review"], "automerge": false }
+  ]
+}
