@@ -27,6 +27,14 @@ Node 20.19+ is needed to use the packages. Development needs Node 22.12+.
 4. **Add a changeset** for anything that changes a published package: `pnpm changeset`.
 5. **Updating a host preset** (ChatGPT, Claude, …) needs a link to the live document or docs, and the date you checked.
 
+## Releasing (maintainers)
+
+1. On a branch: `pnpm changeset version`. This bumps all five packages together (they share a version), writes the CHANGELOGs and uses up the changesets. While `.changeset/pre.json` is in "beta" mode, versions are `0.9.0-beta.N`.
+2. Open a pull request, review the versions and CHANGELOGs, merge.
+3. On `main`, the Release workflow publishes every package whose version is not on npm yet, through npm trusted publishing with provenance. No tokens are stored. It can also be started by hand (Actions → Release → Run workflow).
+
+To leave beta: `pnpm changeset pre exit`, then step 1.
+
 ## Developer Certificate of Origin
 
 We use the [DCO](https://developercertificate.org/) instead of a CLA. Sign off every commit:

@@ -1,6 +1,6 @@
 {
   "name": "@zanoo/mcp-signin",
-  "version": "0.9.0-beta.0",
+  "version": "0.9.0-beta.1",
   "description": "OAuth 2.1 sign-in for MCP servers: bring your own login, safe defaults, ChatGPT / Claude / Claude Code presets.",
   "license": "MIT",
   "author": "Zanoo (https://zanoo.in)",

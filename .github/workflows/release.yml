@@ -1,38 +1,36 @@
 name: Release
+# Publishes every package whose version is not on npm yet (scripts/publish.mjs),
+# with npm trusted publishing (OIDC) and provenance. Versions are bumped by a
+# person, not a bot: run `pnpm changeset version`, commit and push. The
+# organisation does not let GitHub Actions open pull requests, and this job needs
+# no write access to the repository.
 on:
   push: { branches: [main] }
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency: release
 
 jobs:
   release:
-    # Off until npm is set up: create the @zanoo npm org, add trusted publishing
-    # for this repo and workflow, then set the repository variable
-    # RELEASE_ENABLED=true (Settings → Secrets and variables → Actions → Variables).
+    # Off until npm is set up: trusted publishing for each package, then the
+    # repository variable RELEASE_ENABLED=true (Settings → Secrets and variables
+    # → Actions → Variables).
     if: vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
-      contents: write # version PRs and tags
-      pull-requests: write
+      contents: read
       id-token: write # npm trusted publishing + provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24, cache: pnpm, registry-url: "https://registry.npmjs.org" }
-      - run: npm install -g npm@latest
+      - run: npm install -g npm@latest # trusted publishing needs npm 11.5.1 or later
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
       - run: pnpm threats:check
-      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
-        with:
-          version-script: pnpm changeset version
-          publish-script: node scripts/publish.mjs
-          pr-title: "Release: version packages"
-          commit-message: "Release: version packages"
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # read by @changesets/changelog-github
+      - name: Publish versions not yet on npm
+        run: node scripts/publish.mjs

@@ -17,7 +17,6 @@
     "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
     "@types/node": "^22.10.0",
     "eslint": "^10.17.0",

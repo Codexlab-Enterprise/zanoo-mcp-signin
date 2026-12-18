@@ -1,6 +1,6 @@
 {
   "name": "@zanoo/mcp-signin-testkit",
-  "version": "0.9.0-beta.0",
+  "version": "0.9.0-beta.1",
   "description": "Checks any MCP sign-in (OAuth) server for the mistakes that matter, plus a store conformance suite for @zanoo/mcp-signin.",
   "license": "MIT",
   "author": "Zanoo (https://zanoo.in)",

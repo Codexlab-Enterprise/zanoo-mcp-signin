@@ -1,6 +1,6 @@
 {
   "name": "@zanoo/mcp-signin-redis",
-  "version": "0.9.0-beta.0",
+  "version": "0.9.0-beta.1",
   "description": "Redis store for @zanoo/mcp-signin.",
   "license": "MIT",
   "author": "Zanoo (https://zanoo.in)",
