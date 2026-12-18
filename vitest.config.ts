@@ -12,6 +12,9 @@ export default defineConfig({
       { find: /^@zanoo\/mcp-signin\/cimd-node$/, replacement: src("mcp-signin/src/cimd/node.ts") },
       { find: /^@zanoo\/mcp-signin$/, replacement: src("mcp-signin/src/index.ts") },
       { find: /^@zanoo\/mcp-signin-testkit$/, replacement: src("mcp-signin-testkit/src/index.ts") },
+      { find: /^@zanoo\/mcp-signin-mongodb$/, replacement: src("mcp-signin-mongodb/src/index.ts") },
+      { find: /^@zanoo\/mcp-signin-redis$/, replacement: src("mcp-signin-redis/src/index.ts") },
+      { find: /^@zanoo\/mcp-signin-postgres$/, replacement: src("mcp-signin-postgres/src/index.ts") },
     ],
   },
   test: {
