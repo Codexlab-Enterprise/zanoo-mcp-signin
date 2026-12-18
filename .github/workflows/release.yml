@@ -7,6 +7,10 @@ concurrency: release
 
 jobs:
   release:
+    # Off until npm is set up: create the @zanoo npm org, add trusted publishing
+    # for this repo and workflow, then set the repository variable
+    # RELEASE_ENABLED=true (Settings → Secrets and variables → Actions → Variables).
+    if: vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -23,11 +27,12 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - run: pnpm threats:check
-      - uses: changesets/action@e50f8bd80b69c52262e90644bd18cb39b6e23a8e # v2.2.0
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version: pnpm changeset version
-          publish: node scripts/publish.mjs
-          title: "Release: version packages"
-          commit: "Release: version packages"
+          version-script: pnpm changeset version
+          publish-script: node scripts/publish.mjs
+          pr-title: "Release: version packages"
+          commit-message: "Release: version packages"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # read by @changesets/changelog-github

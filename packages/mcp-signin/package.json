@@ -7,10 +7,10 @@
   "homepage": "https://zanoo.in/mcp-signin",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zanoo/mcp-signin.git",
+    "url": "git+https://github.com/Codexlab-Enterprise/zanoo-mcp-signin.git",
     "directory": "packages/mcp-signin"
   },
-  "bugs": "https://github.com/zanoo/mcp-signin/issues",
+  "bugs": "https://github.com/Codexlab-Enterprise/zanoo-mcp-signin/issues",
   "keywords": [
     "mcp",
     "oauth",

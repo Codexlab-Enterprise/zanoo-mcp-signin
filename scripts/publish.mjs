@@ -12,6 +12,10 @@ for (const dir of readdirSync(join(root, "packages"))) {
   if (!existsSync(pjPath)) continue;
   const pj = JSON.parse(readFileSync(pjPath, "utf8"));
   if (pj.private) continue;
+  if (pj.version === "0.0.0") {
+    console.error(`${pj.name} is still 0.0.0: add a changeset (pnpm changeset) before publishing`);
+    process.exit(1);
+  }
   let published = false;
   try {
     execFileSync("npm", ["view", `${pj.name}@${pj.version}`, "version"], { stdio: "pipe" });
