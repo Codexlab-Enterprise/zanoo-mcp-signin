@@ -30,7 +30,10 @@ export function createFetchFetcher(options: FetchFetcherOptions = {}): CimdFetch
       res = await doFetch(url, {
         redirect: "manual",
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { accept: "application/json", "user-agent": options.userAgent ?? "mcp-signin (+https://zanoo.in/mcp-signin)" },
+        headers: {
+          accept: "application/json",
+          "user-agent": options.userAgent ?? "mcp-signin (+https://github.com/Codexlab-Enterprise/zanoo-mcp-signin)",
+        },
       });
     } catch (e) {
       if ((e as Error)?.name === "TimeoutError" || (e as Error)?.name === "AbortError")

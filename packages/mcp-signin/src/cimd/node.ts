@@ -31,7 +31,7 @@ export function createNodeFetcher(options: NodeFetcherOptions = {}): CimdFetcher
   const resolve = options.resolve ?? ((h: string) => dnsLookup(h, { all: true, verbatim: true }));
   const blocked = options.isBlocked ?? isBlockedAddress;
   const request = options.request ?? https.request;
-  const ua = options.userAgent ?? "mcp-signin (+https://zanoo.in/mcp-signin)";
+  const ua = options.userAgent ?? "mcp-signin (+https://github.com/Codexlab-Enterprise/zanoo-mcp-signin)";
 
   return async (url: URL) => {
     const signal = AbortSignal.timeout(timeoutMs);

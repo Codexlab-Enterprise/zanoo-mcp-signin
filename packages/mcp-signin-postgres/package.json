@@ -4,7 +4,7 @@
   "description": "Postgres store for @zanoo/mcp-signin (works with pg or PGlite).",
   "license": "MIT",
   "author": "Zanoo (https://zanoo.in)",
-  "homepage": "https://zanoo.in/mcp-signin",
+  "homepage": "https://github.com/Codexlab-Enterprise/zanoo-mcp-signin#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Codexlab-Enterprise/zanoo-mcp-signin.git",

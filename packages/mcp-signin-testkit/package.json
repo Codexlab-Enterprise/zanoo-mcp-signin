@@ -4,7 +4,7 @@
   "description": "Checks any MCP sign-in (OAuth) server for the mistakes that matter, plus a store conformance suite for @zanoo/mcp-signin.",
   "license": "MIT",
   "author": "Zanoo (https://zanoo.in)",
-  "homepage": "https://zanoo.in/mcp-signin",
+  "homepage": "https://github.com/Codexlab-Enterprise/zanoo-mcp-signin#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Codexlab-Enterprise/zanoo-mcp-signin.git",
