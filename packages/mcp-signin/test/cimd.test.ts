@@ -33,7 +33,13 @@ describe("document checks [T-CIMD-2]", () => {
   });
   it("accepts Claude Code's loopback document", () => {
     const id = "https://claude.ai/oauth/claude-code-client-metadata";
-    const doc = { client_id: id, client_name: "Claude Code", redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"] };
+    const doc = {
+      client_id: id,
+      client_name: "Claude Code",
+      redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+    };
     expect(parseCimdDocument(id, doc).redirectUris).toHaveLength(2);
   });
   it.each([
@@ -218,19 +224,41 @@ describe("fetch() fetcher [T-SSRF-3]", () => {
   const fake = (res: Response) => (async () => res) as unknown as typeof fetch;
   it("refuses local names and private IP literals without fetching", async () => {
     let called = false;
-    const f = createFetchFetcher({ fetch: (async () => { called = true; return new Response("{}"); }) as unknown as typeof fetch });
+    const f = createFetchFetcher({
+      fetch: (async () => {
+        called = true;
+        return new Response("{}");
+      }) as unknown as typeof fetch,
+    });
     for (const u of ["https://localhost/c.json", "https://x.internal/c.json", "https://10.0.0.1/c.json", "https://[fd00::1]/c.json"])
       await expect(f(new URL(u))).rejects.toMatchObject({ reason: "blocked_address" });
     expect(called).toBe(false);
   });
   it("does not follow redirects and caps size", async () => {
-    await expect(createFetchFetcher({ fetch: fake(new Response(null, { status: 301, headers: { location: "/x" } })) })(new URL("https://a.example/c.json"))).rejects.toMatchObject({ reason: "redirect" });
-    await expect(createFetchFetcher({ fetch: fake(new Response("x".repeat(6000), { headers: { "content-type": "application/json" } })) })(new URL("https://a.example/c.json"))).rejects.toMatchObject({ reason: "too_large" });
-    expect(await createFetchFetcher({ fetch: fake(new Response('{"a":1}', { headers: { "content-type": "application/json", "cache-control": "max-age=60" } })) })(new URL("https://a.example/c.json"))).toEqual({ body: { a: 1 }, maxAgeSeconds: 60 });
+    await expect(
+      createFetchFetcher({ fetch: fake(new Response(null, { status: 301, headers: { location: "/x" } })) })(
+        new URL("https://a.example/c.json"),
+      ),
+    ).rejects.toMatchObject({ reason: "redirect" });
+    await expect(
+      createFetchFetcher({ fetch: fake(new Response("x".repeat(6000), { headers: { "content-type": "application/json" } })) })(
+        new URL("https://a.example/c.json"),
+      ),
+    ).rejects.toMatchObject({ reason: "too_large" });
+    expect(
+      await createFetchFetcher({
+        fetch: fake(new Response('{"a":1}', { headers: { "content-type": "application/json", "cache-control": "max-age=60" } })),
+      })(new URL("https://a.example/c.json")),
+    ).toEqual({ body: { a: 1 }, maxAgeSeconds: 60 });
   });
   it("asks fetch not to follow redirects", async () => {
     let init: RequestInit | undefined;
-    await createFetchFetcher({ fetch: (async (_u: URL, i: RequestInit) => { init = i; return new Response("{}", { headers: { "content-type": "application/json" } }); }) as unknown as typeof fetch })(new URL("https://a.example/c.json"));
+    await createFetchFetcher({
+      fetch: (async (_u: URL, i: RequestInit) => {
+        init = i;
+        return new Response("{}", { headers: { "content-type": "application/json" } });
+      }) as unknown as typeof fetch,
+    })(new URL("https://a.example/c.json"));
     expect(init?.redirect).toBe("manual");
   });
 });
@@ -283,11 +311,18 @@ describe("CIMD in the server [T-CIMD-3]", () => {
   it("rate limits document downloads per host", async () => {
     const h = await setup({ rateLimits: { cimdHost: { limit: 2, window: "1m" } } });
     for (let i = 0; i < 2; i++) {
-      h.docs.set(`https://many.example/c${i}.json`, { client_id: `https://many.example/c${i}.json`, redirect_uris: ["https://many.example/cb"] });
-      expect((await h.authorize({ client_id: `https://many.example/c${i}.json`, redirect_uri: "https://many.example/cb" })).interaction).toBeTruthy();
+      h.docs.set(`https://many.example/c${i}.json`, {
+        client_id: `https://many.example/c${i}.json`,
+        redirect_uris: ["https://many.example/cb"],
+      });
+      expect(
+        (await h.authorize({ client_id: `https://many.example/c${i}.json`, redirect_uri: "https://many.example/cb" })).interaction,
+      ).toBeTruthy();
     }
     h.docs.set("https://many.example/c9.json", { client_id: "https://many.example/c9.json", redirect_uris: ["https://many.example/cb"] });
-    expect((await h.authorize({ client_id: "https://many.example/c9.json", redirect_uri: "https://many.example/cb" })).res.status).toBe(400);
+    expect((await h.authorize({ client_id: "https://many.example/c9.json", redirect_uri: "https://many.example/cb" })).res.status).toBe(
+      400,
+    );
   });
 
   it("CIMD clients are public: a secret is refused", async () => {
@@ -299,6 +334,9 @@ describe("CIMD in the server [T-CIMD-3]", () => {
   it("CIMD off: https client ids are unknown", async () => {
     const h = await setup({ clients: { cimd: false, static: [] } });
     expect((await h.authorize(chatgpt)).res.status).toBe(400);
-    expect(((await (await h.call("/.well-known/oauth-authorization-server/oauth")).json()) as Record<string, unknown>).client_id_metadata_document_supported).toBe(false);
+    expect(
+      ((await (await h.call("/.well-known/oauth-authorization-server/oauth")).json()) as Record<string, unknown>)
+        .client_id_metadata_document_supported,
+    ).toBe(false);
   });
 });

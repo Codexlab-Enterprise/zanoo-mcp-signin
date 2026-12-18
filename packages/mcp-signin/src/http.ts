@@ -22,8 +22,7 @@ export function redirect(location: string, headers: Record<string, string> = {})
   return new Response(null, { status: 302, headers: { location, ...SECURITY_HEADERS, ...NO_STORE, ...headers } });
 }
 
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Plain error page for when we must NOT redirect (unknown client or redirect_uri). */
 export function errorPage(title: string, detail: string, status = 400): Response {

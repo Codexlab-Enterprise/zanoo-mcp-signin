@@ -22,6 +22,8 @@ describe("checkServer against a server built with @zanoo/mcp-signin", () => {
   let report: CheckReport;
 
   beforeAll(async () => {
+    // Assigned below, once the server's own URL is known (the closure reads it later).
+    // eslint-disable-next-line prefer-const
     let handler: ((req: http.IncomingMessage, res: http.ServerResponse) => Promise<boolean>) | undefined;
     server = http.createServer(async (req, res) => {
       if (handler && (await handler(req, res))) return;
@@ -154,7 +156,11 @@ async function brokenServer() {
     if (url.pathname === "/mcp") {
       const tok = (req.headers.authorization ?? "").replace(/^Bearer /, "");
       if (access.has(tok)) return send(200, { ok: true });
-      return send(401, { error: "unauthorized" }, { "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"` });
+      return send(
+        401,
+        { error: "unauthorized" },
+        { "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"` },
+      );
     }
     if (url.pathname === "/oauth/authorize") {
       const p = url.searchParams;
@@ -174,7 +180,8 @@ async function brokenServer() {
     }
     if (url.pathname === "/oauth/token") {
       if (req.method === "OPTIONS") return send(204, undefined);
-      if (!(req.headers["content-type"] ?? "").startsWith("application/x-www-form-urlencoded")) return send(400, { error: "invalid_request" });
+      if (!(req.headers["content-type"] ?? "").startsWith("application/x-www-form-urlencoded"))
+        return send(400, { error: "invalid_request" });
       let raw = "";
       for await (const c of req) raw += c;
       const f = new URLSearchParams(raw);
@@ -183,7 +190,11 @@ async function brokenServer() {
         access.add(at);
         const next = rt ?? b64url(randomBytes(32));
         refresh.add(next);
-        return send(200, { access_token: at, token_type: "Bearer", expires_in: 3600, refresh_token: next }, { "cache-control": "no-store" });
+        return send(
+          200,
+          { access_token: at, token_type: "Bearer", expires_in: 3600, refresh_token: next },
+          { "cache-control": "no-store" },
+        );
       };
       if (f.get("grant_type") === "authorization_code") {
         const c = codes.get(f.get("code") ?? "");
@@ -231,7 +242,16 @@ describe("checkServer catches a broken server's mistakes", () => {
   });
 
   it("still passes what the broken server does right", () => {
-    for (const id of ["meta.discovery", "meta.pkce", "rs.401", "authz.pkce.missing", "token.wrong_verifier", "token.no_store", "token.form_only", "authz.redirect.lookalike"]) {
+    for (const id of [
+      "meta.discovery",
+      "meta.pkce",
+      "rs.401",
+      "authz.pkce.missing",
+      "token.wrong_verifier",
+      "token.no_store",
+      "token.form_only",
+      "authz.redirect.lookalike",
+    ]) {
       expect([id, statusOf(report, id)]).toEqual([id, "pass"]);
     }
     expect(report.ok).toBe(false);

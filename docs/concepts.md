@@ -2,12 +2,12 @@
 
 The cast:
 
-| Name | Who it is | In this kit |
-|---|---|---|
-| **MCP client** | The app that wants access: ChatGPT, Claude, Claude Code, VS Code | identified by its **client id** |
-| **MCP server** (resource) | Your server that answers tool calls | checks tokens with `createResourceServer` |
-| **Sign-in server** (authorization server) | Issues tokens after the user agrees | `createAuthServer` |
-| **Your app** | Has users, a login and a consent page | you call `interactions.approve()` |
+| Name                                      | Who it is                                                        | In this kit                               |
+| ----------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------- |
+| **MCP client**                            | The app that wants access: ChatGPT, Claude, Claude Code, VS Code | identified by its **client id**           |
+| **MCP server** (resource)                 | Your server that answers tool calls                              | checks tokens with `createResourceServer` |
+| **Sign-in server** (authorization server) | Issues tokens after the user agrees                              | `createAuthServer`                        |
+| **Your app**                              | Has users, a login and a consent page                            | you call `interactions.approve()`         |
 
 **Client id as a URL (CIMD).** Instead of registering with you first, ChatGPT and Claude use a URL as their client id. The URL serves a small JSON document with their name and return addresses. The kit downloads it, checks it, and caches it.
 

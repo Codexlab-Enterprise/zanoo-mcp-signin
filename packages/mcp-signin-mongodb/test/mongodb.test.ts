@@ -7,7 +7,7 @@ import { mongoStore, type MongoStore } from "../src/index.js";
 let server: MongoMemoryServer | undefined;
 let client: MongoClient;
 let store: MongoStore;
-const external = process.env.MONGODB_URL;
+const external = process.env.MCP_SIGNIN_TEST_MONGO_URL;
 
 beforeAll(async () => {
   let url = external;
@@ -22,7 +22,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await client?.db().dropDatabase().catch(() => {});
+  await client
+    ?.db()
+    .dropDatabase()
+    .catch(() => {});
   await client?.close();
   await server?.stop();
 });
@@ -36,8 +39,17 @@ describe("mongoStore indexes", () => {
   });
 
   it(`parallel approvals for one user and app end in one active grant`, async () => {
-    const base = { subject: `race-${Date.now()}`, clientId: "c1", resource: "https://mcp.example/mcp", scopes: ["read"], claims: {}, now: 1 };
-    const results = await Promise.all(Array.from({ length: 20 }, (_, i) => store.grants.upsertActive({ ...base, newId: `g-race-${i}-${Date.now()}` })));
+    const base = {
+      subject: `race-${Date.now()}`,
+      clientId: "c1",
+      resource: "https://mcp.example/mcp",
+      scopes: ["read"],
+      claims: {},
+      now: 1,
+    };
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => store.grants.upsertActive({ ...base, newId: `g-race-${i}-${Date.now()}` })),
+    );
     expect(new Set(results.map((g) => g.id)).size).toBe(1);
     expect(await store.grants.listBySubject(base.subject)).toHaveLength(1);
   });

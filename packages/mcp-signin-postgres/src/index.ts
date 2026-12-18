@@ -15,15 +15,7 @@
  * unique index (one active grant per user, app and resource).
  */
 
-import type {
-  CimdCacheEntry,
-  ClientRecord,
-  CodeRecord,
-  GrantRecord,
-  InteractionRecord,
-  RefreshRecord,
-  Store,
-} from "@zanoo/mcp-signin";
+import type { CimdCacheEntry, ClientRecord, CodeRecord, GrantRecord, InteractionRecord, RefreshRecord, Store } from "@zanoo/mcp-signin";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Query = (text: string, params?: unknown[]) => Promise<{ rows: any[] }>;

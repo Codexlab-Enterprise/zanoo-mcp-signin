@@ -63,7 +63,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
   let md: Md | undefined;
   let mdUrl: string | undefined;
   {
-    const c = check("meta.discovery", "metadata", "Server metadata can be found", "RFC 8414 §3", "Serve metadata at /.well-known/oauth-authorization-server inserted before the issuer's path.");
+    const c = check(
+      "meta.discovery",
+      "metadata",
+      "Server metadata can be found",
+      "RFC 8414 §3",
+      "Serve metadata at /.well-known/oauth-authorization-server inserted before the issuer's path.",
+    );
     const urls = [
       wellKnown(issuer, "oauth-authorization-server"),
       `${issuer}/.well-known/oauth-authorization-server`,
@@ -90,11 +96,23 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
   const issAdvertised = md?.authorization_response_iss_parameter_supported === true;
 
   if (md) {
-    const c1 = check("meta.issuer", "metadata", "Metadata issuer equals the issuer exactly", "RFC 8414 §3.3", "Set `issuer` to the exact issuer URL (no trailing slash difference).");
+    const c1 = check(
+      "meta.issuer",
+      "metadata",
+      "Metadata issuer equals the issuer exactly",
+      "RFC 8414 §3.3",
+      "Set `issuer` to the exact issuer URL (no trailing slash difference).",
+    );
     if (md.issuer === issuer) c1.pass(`issuer = ${issuer}`);
     else c1.fail(`issuer is ${JSON.stringify(md.issuer)}, expected ${issuer}`);
 
-    const c2 = check("meta.endpoints", "metadata", "Authorization and token endpoints are listed", "RFC 8414 §2", "List authorization_endpoint and token_endpoint as https URLs.");
+    const c2 = check(
+      "meta.endpoints",
+      "metadata",
+      "Authorization and token endpoints are listed",
+      "RFC 8414 §2",
+      "List authorization_endpoint and token_endpoint as https URLs.",
+    );
     const okUrl = (s?: string) => {
       const u = parseUrl(s);
       return !!u && (u.protocol === "https:" || isLoopback(u));
@@ -102,56 +120,126 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     if (okUrl(authorizeEndpoint) && okUrl(tokenEndpoint)) c2.pass(`${authorizeEndpoint} · ${tokenEndpoint}`);
     else c2.fail(`authorization_endpoint=${authorizeEndpoint ?? "missing"} token_endpoint=${tokenEndpoint ?? "missing"}`);
 
-    const c3 = check("meta.response_type", "metadata", "response_type=code is supported", "RFC 8414 §2", "List \"code\" in response_types_supported.");
+    const c3 = check(
+      "meta.response_type",
+      "metadata",
+      "response_type=code is supported",
+      "RFC 8414 §2",
+      'List "code" in response_types_supported.',
+    );
     if (list("response_types_supported")?.includes("code")) c3.pass("code listed");
     else c3.fail(`response_types_supported = ${JSON.stringify(md.response_types_supported)}`);
 
-    const c4 = check("meta.pkce", "metadata", "PKCE S256 is advertised", "MCP authorization (PKCE); RFC 7636", "List [\"S256\"] in code_challenge_methods_supported; MCP clients refuse to sign in without it.");
+    const c4 = check(
+      "meta.pkce",
+      "metadata",
+      "PKCE S256 is advertised",
+      "MCP authorization (PKCE); RFC 7636",
+      'List ["S256"] in code_challenge_methods_supported; MCP clients refuse to sign in without it.',
+    );
     const pk = list("code_challenge_methods_supported");
     if (!pk?.includes("S256")) c4.fail(`code_challenge_methods_supported = ${JSON.stringify(md.code_challenge_methods_supported)}`);
     else if (pk.includes("plain")) c4.warn("S256 listed, but plain is listed too; drop plain");
     else c4.pass("S256 listed");
 
-    const c5 = check("meta.cimd", "metadata", "Client ID Metadata Documents usable (CIMD + \"none\")", "MCP authorization 2026-07-28 (CIMD SHOULD)", "Set client_id_metadata_document_supported: true and list \"none\" in token_endpoint_auth_methods_supported.");
+    const c5 = check(
+      "meta.cimd",
+      "metadata",
+      'Client ID Metadata Documents usable (CIMD + "none")',
+      "MCP authorization 2026-07-28 (CIMD SHOULD)",
+      'Set client_id_metadata_document_supported: true and list "none" in token_endpoint_auth_methods_supported.',
+    );
     const cimd = md.client_id_metadata_document_supported === true;
     const none = list("token_endpoint_auth_methods_supported")?.includes("none") ?? false;
     if (cimd && none) c5.pass("CIMD supported and public clients allowed");
-    else c5.warn(`client_id_metadata_document_supported=${String(md.client_id_metadata_document_supported)}, "none" ${none ? "" : "not "}listed: Claude falls back to Dynamic Client Registration (or cannot sign in)`);
+    else
+      c5.warn(
+        `client_id_metadata_document_supported=${String(md.client_id_metadata_document_supported)}, "none" ${none ? "" : "not "}listed: Claude falls back to Dynamic Client Registration (or cannot sign in)`,
+      );
 
-    const c6 = check("meta.iss", "metadata", "Authorization responses carry iss", "RFC 9207", "Send iss on every authorization response and set authorization_response_iss_parameter_supported: true.");
+    const c6 = check(
+      "meta.iss",
+      "metadata",
+      "Authorization responses carry iss",
+      "RFC 9207",
+      "Send iss on every authorization response and set authorization_response_iss_parameter_supported: true.",
+    );
     if (issAdvertised) c6.pass("advertised");
     else c6.warn("not advertised: no mix-up protection, and ChatGPT uses per-connection client ids");
 
-    const c7 = check("meta.refresh", "metadata", "Refresh tokens are offered", "RFC 8414 §2", "List refresh_token in grant_types_supported.");
+    const c7 = check(
+      "meta.refresh",
+      "metadata",
+      "Refresh tokens are offered",
+      "RFC 8414 §2",
+      "List refresh_token in grant_types_supported.",
+    );
     const gt = list("grant_types_supported");
     if (gt?.includes("authorization_code") && gt.includes("refresh_token")) c7.pass("authorization_code and refresh_token listed");
-    else c7.warn(`grant_types_supported = ${JSON.stringify(md.grant_types_supported ?? null)}; without refresh tokens users must sign in again every hour`);
+    else
+      c7.warn(
+        `grant_types_supported = ${JSON.stringify(md.grant_types_supported ?? null)}; without refresh tokens users must sign in again every hour`,
+      );
   }
 
   // ── Protected resource ───────────────────────────────────────────────────
   {
     const prmUrl = wellKnown(o.resource, "oauth-protected-resource");
-    const c = check("rs.metadata", "metadata", "Protected resource metadata is published", "RFC 9728 §3", `Serve resource metadata at ${prmUrl}.`);
+    const c = check(
+      "rs.metadata",
+      "metadata",
+      "Protected resource metadata is published",
+      "RFC 9728 §3",
+      `Serve resource metadata at ${prmUrl}.`,
+    );
     const r = await http.get(prmUrl);
     const prm = r.status === 200 && r.json && typeof r.json === "object" ? (r.json as Md) : undefined;
     if (!prm) c.fail(`GET ${prmUrl} → ${r.error ?? r.status}`);
     else {
       c.pass(`Found at ${prmUrl}`);
-      const c2 = check("rs.resource", "metadata", "Resource metadata names this exact resource", "RFC 9728 §3.3", "Set `resource` to the MCP server URL exactly as users enter it.");
+      const c2 = check(
+        "rs.resource",
+        "metadata",
+        "Resource metadata names this exact resource",
+        "RFC 9728 §3.3",
+        "Set `resource` to the MCP server URL exactly as users enter it.",
+      );
       if (prm.resource === o.resource) c2.pass(`resource = ${o.resource}`);
       else c2.fail(`resource is ${JSON.stringify(prm.resource)}, expected ${o.resource}`);
-      const c3 = check("rs.issuer_first", "metadata", "The issuer is the FIRST authorization server", "RFC 9728 §2; Claude uses only the first entry", "Put this issuer first in authorization_servers.");
+      const c3 = check(
+        "rs.issuer_first",
+        "metadata",
+        "The issuer is the FIRST authorization server",
+        "RFC 9728 §2; Claude uses only the first entry",
+        "Put this issuer first in authorization_servers.",
+      );
       const as = Array.isArray(prm.authorization_servers) ? prm.authorization_servers : [];
       if (as[0] === issuer) c3.pass("first entry is the issuer");
       else if (as.includes(issuer)) c3.fail(`issuer is listed but not first: ${JSON.stringify(as)}`);
       else c3.fail(`authorization_servers = ${JSON.stringify(prm.authorization_servers)}`);
-      const c4 = check("rs.offline_access", "metadata", "Resource does not advertise offline_access", "MCP authorization 2026-07-28", "Remove offline_access from scopes_supported in resource metadata.");
+      const c4 = check(
+        "rs.offline_access",
+        "metadata",
+        "Resource does not advertise offline_access",
+        "MCP authorization 2026-07-28",
+        "Remove offline_access from scopes_supported in resource metadata.",
+      );
       const sc = Array.isArray(prm.scopes_supported) ? prm.scopes_supported : [];
       if (sc.includes("offline_access")) c4.warn("offline_access is listed");
       else c4.pass("not listed");
     }
-    const c5 = check("rs.401", "metadata", "Resource answers 401 with resource_metadata", "RFC 9728 §5.1; MCP authorization", "Answer requests without a token with 401 and WWW-Authenticate: Bearer resource_metadata=\"…\".");
-    const r2 = await http.request(o.resource, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) });
+    const c5 = check(
+      "rs.401",
+      "metadata",
+      "Resource answers 401 with resource_metadata",
+      "RFC 9728 §5.1; MCP authorization",
+      'Answer requests without a token with 401 and WWW-Authenticate: Bearer resource_metadata="…".',
+    );
+    const r2 = await http.request(o.resource, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+    });
     const www = r2.headers.get("www-authenticate") ?? "";
     if (r2.status === 401 && /resource_metadata=/.test(www)) c5.pass(`401 · ${www.slice(0, 120)}`);
     else if (r2.status === 401) c5.fail(`401 but WWW-Authenticate has no resource_metadata: ${www || "(none)"}`);
@@ -161,14 +249,29 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
   // ── CORS ─────────────────────────────────────────────────────────────────
   const ORIGIN = "https://browser-client.example";
   if (mdUrl) {
-    const c = check("cors.metadata", "cors", "Metadata can be read cross-origin", "MCP authorization (browser clients)", "Send Access-Control-Allow-Origin on metadata.");
+    const c = check(
+      "cors.metadata",
+      "cors",
+      "Metadata can be read cross-origin",
+      "MCP authorization (browser clients)",
+      "Send Access-Control-Allow-Origin on metadata.",
+    );
     const r = await http.get(mdUrl, { origin: ORIGIN });
     if (r.headers.get("access-control-allow-origin")) c.pass(`ACAO: ${r.headers.get("access-control-allow-origin")}`);
     else c.fail("no Access-Control-Allow-Origin");
   }
   if (tokenEndpoint) {
-    const c = check("cors.token", "cors", "Token endpoint allows cross-origin requests", "MCP authorization (browser clients)", "Answer OPTIONS preflight and POST with Access-Control-Allow-Origin.");
-    const r = await http.request(tokenEndpoint, { method: "OPTIONS", headers: { origin: ORIGIN, "access-control-request-method": "POST", "access-control-request-headers": "content-type" } });
+    const c = check(
+      "cors.token",
+      "cors",
+      "Token endpoint allows cross-origin requests",
+      "MCP authorization (browser clients)",
+      "Answer OPTIONS preflight and POST with Access-Control-Allow-Origin.",
+    );
+    const r = await http.request(tokenEndpoint, {
+      method: "OPTIONS",
+      headers: { origin: ORIGIN, "access-control-request-method": "POST", "access-control-request-headers": "content-type" },
+    });
     if (r.headers.get("access-control-allow-origin")) c.pass(`preflight ${r.status}`);
     else c.fail(`preflight ${r.error ?? r.status} without Access-Control-Allow-Origin`);
   }
@@ -180,7 +283,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     else c.warn(`no Access-Control-Allow-Origin (status ${r.error ?? r.status})`);
   }
   if (authorizeEndpoint) {
-    const c = check("cors.authorize", "cors", "Authorize endpoint is not a cross-origin API", "RFC 9700 §4.16 (clickjacking / framing)", "Do not send Access-Control-Allow-Origin on the authorize endpoint; it is for browser navigation only.");
+    const c = check(
+      "cors.authorize",
+      "cors",
+      "Authorize endpoint is not a cross-origin API",
+      "RFC 9700 §4.16 (clickjacking / framing)",
+      "Do not send Access-Control-Allow-Origin on the authorize endpoint; it is for browser navigation only.",
+    );
     const r = await http.get(`${authorizeEndpoint}?response_type=code`, { origin: ORIGIN });
     if (r.headers.get("access-control-allow-origin")) c.warn(`ACAO: ${r.headers.get("access-control-allow-origin")}`);
     else c.pass("no ACAO");
@@ -194,7 +303,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     const r = await http.request(registrationEndpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ client_name: "mcp-signin-check", redirect_uris: [redirectUri], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] }),
+      body: JSON.stringify({
+        client_name: "mcp-signin-check",
+        redirect_uris: [redirectUri],
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+      }),
     });
     const id = r.json && typeof r.json === "object" ? (r.json as Md).client_id : undefined;
     if ((r.status === 200 || r.status === 201) && typeof id === "string") clientId = id;
@@ -204,7 +319,12 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
 
   const clientAuth = (): { headers: Record<string, string>; body: Record<string, string> } =>
     o.clientSecret
-      ? { headers: { authorization: `Basic ${Buffer.from(`${encodeURIComponent(clientId!)}:${encodeURIComponent(o.clientSecret)}`).toString("base64")}` }, body: {} }
+      ? {
+          headers: {
+            authorization: `Basic ${Buffer.from(`${encodeURIComponent(clientId!)}:${encodeURIComponent(o.clientSecret)}`).toString("base64")}`,
+          },
+          body: {},
+        }
       : { headers: {}, body: { client_id: clientId! } };
   const tokenCall = (p: Record<string, string | undefined>) => {
     const a = clientAuth();
@@ -248,12 +368,20 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     }
     const u = parseUrl(final);
     const code = u?.searchParams.get("code");
-    if (!u || !code) return { ok: false, reason: `sign-in did not return a code (${u?.searchParams.get("error") ?? "no code in the final URL"})` };
+    if (!u || !code)
+      return { ok: false, reason: `sign-in did not return a code (${u?.searchParams.get("error") ?? "no code in the final URL"})` };
     return { ok: true, code, verifier, state, final: u };
   }
 
   const exchange = (l: LoginOk, extra: Record<string, string | undefined> = {}) =>
-    tokenCall({ grant_type: "authorization_code", code: l.code, code_verifier: l.verifier, redirect_uri: redirectUri, resource: o.resource, ...extra });
+    tokenCall({
+      grant_type: "authorization_code",
+      code: l.code,
+      code_verifier: l.verifier,
+      redirect_uri: redirectUri,
+      resource: o.resource,
+      ...extra,
+    });
   const refresh = (rt: string) => tokenCall({ grant_type: "refresh_token", refresh_token: rt, resource: o.resource });
   const tokensOf = (r: Res): Tokens => (r.json && typeof r.json === "object" ? (r.json as Tokens) : {});
 
@@ -274,7 +402,22 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     return { kind: "elsewhere", loc };
   };
 
-  const AUTHZ_IDS = ["authz.redirect.suffix", "authz.redirect.subpath", "authz.redirect.query", "authz.redirect.fragment", "authz.redirect.lookalike", "authz.redirect.userinfo", "authz.redirect.scheme", "authz.redirect.port", "authz.pkce.missing", "authz.pkce.plain", "authz.pkce.malformed", "authz.iss.error", "authz.resource", "authz.scope"];
+  const AUTHZ_IDS = [
+    "authz.redirect.suffix",
+    "authz.redirect.subpath",
+    "authz.redirect.query",
+    "authz.redirect.fragment",
+    "authz.redirect.lookalike",
+    "authz.redirect.userinfo",
+    "authz.redirect.scheme",
+    "authz.redirect.port",
+    "authz.pkce.missing",
+    "authz.pkce.plain",
+    "authz.pkce.malformed",
+    "authz.iss.error",
+    "authz.resource",
+    "authz.scope",
+  ];
 
   if (canAuthorize) {
     const R = redirectUri;
@@ -293,7 +436,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     if (!loop) variants.push(["port", withHost(`${RU.hostname}:8443`), "another port"]);
 
     for (const [key, bad, what] of variants) {
-      const c = check(`authz.redirect.${key}`, "authorize", `Refuses a redirect_uri with ${what}`, "RFC 9700 §4.1; OAuth 2.1 §2.3.1 (exact match)", "Compare redirect_uri with the registered value exactly (only the port may differ, and only for loopback).");
+      const c = check(
+        `authz.redirect.${key}`,
+        "authorize",
+        `Refuses a redirect_uri with ${what}`,
+        "RFC 9700 §4.1; OAuth 2.1 §2.3.1 (exact match)",
+        "Compare redirect_uri with the registered value exactly (only the port may differ, and only for loopback).",
+      );
       const { challenge } = pkce();
       const url = authorizeUrl({ ...baseParams(challenge, randomString(8)), redirect_uri: bad });
       const r = await http.get(url);
@@ -310,11 +459,18 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
             loc.username === b.username &&
             (key !== "query" || loc.searchParams.has("next")));
       if (hitsBad) c.fail(`redirected to the unregistered ${bad} → ${raw!.slice(0, 160)}`);
-      else if (loc && sameTarget(loc.toString(), R) && loc.searchParams.get("code")) c.fail(`issued a code for a request with redirect_uri ${bad}`);
+      else if (loc && sameTarget(loc.toString(), R) && loc.searchParams.get("code"))
+        c.fail(`issued a code for a request with redirect_uri ${bad}`);
       else c.pass(loc ? `no redirect to it (went to ${loc.origin}${loc.pathname})` : `refused with ${r.status}`);
     }
     {
-      const c = check("authz.redirect.port", "authorize", "Loopback redirect works on any port", "RFC 8252 §7.3", "For http://127.0.0.1, http://localhost and http://[::1] redirect URIs, ignore the port when matching.");
+      const c = check(
+        "authz.redirect.port",
+        "authorize",
+        "Loopback redirect works on any port",
+        "RFC 8252 §7.3",
+        "For http://127.0.0.1, http://localhost and http://[::1] redirect URIs, ignore the port when matching.",
+      );
       if (!loop) {
         /* added above as a refusal check */
       } else {
@@ -326,7 +482,8 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
         const raw = r.headers.get("location");
         const loc = raw ? new URL(raw, url) : null;
         if (loc && !loc.searchParams.get("error")) c.pass(`accepted port ${other.port}`);
-        else c.warn(`port ${other.port} refused (${loc?.searchParams.get("error") ?? r.status}): native clients pick a free port at run time`);
+        else
+          c.warn(`port ${other.port} refused (${loc?.searchParams.get("error") ?? r.status}): native clients pick a free port at run time`);
       }
     }
 
@@ -347,7 +504,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     ];
     let missingPkce: Awaited<ReturnType<typeof probe>> | undefined;
     for (const [key, title, over] of pkceCases) {
-      const c = check(`authz.pkce.${key}`, "authorize", title, "OAuth 2.1 §4.1.1; MCP authorization (PKCE MUST)", "Require code_challenge with code_challenge_method=S256 and answer invalid_request otherwise.");
+      const c = check(
+        `authz.pkce.${key}`,
+        "authorize",
+        title,
+        "OAuth 2.1 §4.1.1; MCP authorization (PKCE MUST)",
+        "Require code_challenge with code_challenge_method=S256 and answer invalid_request otherwise.",
+      );
       const p = await probe({ ...base, ...over });
       if (key === "missing") missingPkce = p;
       if (p.kind === "code") c.fail("a code was issued");
@@ -360,7 +523,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const c = check("authz.iss.error", "authorize", "Error redirects carry iss and state", "RFC 9207 §2; RFC 6749 §4.1.2.1", "Add iss (the issuer) and the client's state to every authorization error response.");
+      const c = check(
+        "authz.iss.error",
+        "authorize",
+        "Error redirects carry iss and state",
+        "RFC 9207 §2; RFC 6749 §4.1.2.1",
+        "Add iss (the issuer) and the client's state to every authorization error response.",
+      );
       if (!missingPkce || missingPkce.kind !== "error") c.skip("no error redirect to inspect");
       else {
         const iss = missingPkce.loc!.searchParams.get("iss");
@@ -373,7 +542,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const c = check("authz.resource", "authorize", "Refuses an unknown resource", "RFC 8707 §2; MCP authorization", "Accept only the resources you serve and answer invalid_target otherwise.");
+      const c = check(
+        "authz.resource",
+        "authorize",
+        "Refuses an unknown resource",
+        "RFC 8707 §2; MCP authorization",
+        "Accept only the resources you serve and answer invalid_target otherwise.",
+      );
       const p = await probe({ ...base, resource: UNKNOWN_RESOURCE });
       if (p.kind === "code") c.fail(`a code was issued for ${UNKNOWN_RESOURCE}`);
       else if (p.kind === "error" && p.loc!.searchParams.get("error") === "invalid_target") c.pass("error=invalid_target");
@@ -382,7 +557,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       else c.warn(`refused with ${p.r.status} without telling the client`);
     }
     {
-      const c = check("authz.scope", "authorize", "Refuses an unknown scope", "RFC 6749 §4.1.2.1", "Answer invalid_scope for scopes you do not know.");
+      const c = check(
+        "authz.scope",
+        "authorize",
+        "Refuses an unknown scope",
+        "RFC 6749 §4.1.2.1",
+        "Answer invalid_scope for scopes you do not know.",
+      );
       const p = await probe({ ...base, scope: "mcp-signin-check-unknown-scope" });
       if (p.kind === "error" && p.loc!.searchParams.get("error") === "invalid_scope") c.pass("error=invalid_scope");
       else if (p.kind === "error") c.warn(`refused with error=${p.loc!.searchParams.get("error")}`);
@@ -407,7 +588,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       ["userinfo", "https://user:pw@example.com/c.json"],
     ];
     for (const [key, id] of probes) {
-      const c = check(`cimd.ssrf.${key}`, "cimd", `Refuses client_id ${id}`, "CIMD draft §3, §6 (SSRF); RFC 9700", "Fetch client metadata only from public https addresses (resolve DNS, refuse private ranges, pin the address, no redirects) and never redirect for an unverified client.");
+      const c = check(
+        `cimd.ssrf.${key}`,
+        "cimd",
+        `Refuses client_id ${id}`,
+        "CIMD draft §3, §6 (SSRF); RFC 9700",
+        "Fetch client metadata only from public https addresses (resolve DNS, refuse private ranges, pin the address, no redirects) and never redirect for an unverified client.",
+      );
       const { challenge } = pkce();
       const url = `${authorizeEndpoint}?${form({ response_type: "code", client_id: id, redirect_uri: redirectUri, code_challenge: challenge, code_challenge_method: "S256", resource: o.resource, state: "s" })}`;
       const r = await http.get(url);
@@ -448,7 +635,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
   } else {
     const l0 = first;
     {
-      const c = check("authz.iss.success", "authorize", "Successful sign-in carries iss", "RFC 9207 §2", "Add iss=<issuer> to the redirect with the code.");
+      const c = check(
+        "authz.iss.success",
+        "authorize",
+        "Successful sign-in carries iss",
+        "RFC 9207 §2",
+        "Add iss=<issuer> to the redirect with the code.",
+      );
       const iss = l0.final.searchParams.get("iss");
       if (iss === issuer) c.pass("iss present");
       else if (iss) c.fail(`iss is ${iss}, expected ${issuer}`);
@@ -465,12 +658,25 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     const r0 = await exchange(l0);
     const t0Tokens = tokensOf(r0);
     {
-      const c = check("token.exchange", "token", "The code can be exchanged for tokens", "RFC 6749 §4.1.3", "Accept a form POST with grant_type, code, code_verifier, redirect_uri and client authentication.");
-      if (r0.status === 200 && t0Tokens.access_token) c.pass(`token_type=${t0Tokens.token_type ?? "?"}${t0Tokens.refresh_token ? " · refresh token issued" : " · no refresh token"}`);
+      const c = check(
+        "token.exchange",
+        "token",
+        "The code can be exchanged for tokens",
+        "RFC 6749 §4.1.3",
+        "Accept a form POST with grant_type, code, code_verifier, redirect_uri and client authentication.",
+      );
+      if (r0.status === 200 && t0Tokens.access_token)
+        c.pass(`token_type=${t0Tokens.token_type ?? "?"}${t0Tokens.refresh_token ? " · refresh token issued" : " · no refresh token"}`);
       else c.fail(`${r0.error ?? r0.status} ${r0.text.slice(0, 160)}`);
     }
     {
-      const c = check("token.no_store", "token", "Token answers are never cached", "RFC 6749 §5.1", "Send Cache-Control: no-store on token responses.");
+      const c = check(
+        "token.no_store",
+        "token",
+        "Token answers are never cached",
+        "RFC 6749 §5.1",
+        "Send Cache-Control: no-store on token responses.",
+      );
       if (r0.status !== 200) c.skip("no successful token answer");
       else if (/no-store/i.test(r0.headers.get("cache-control") ?? "")) c.pass("Cache-Control: no-store");
       else c.fail(`Cache-Control: ${r0.headers.get("cache-control") ?? "(none)"}`);
@@ -486,17 +692,39 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
     };
 
     {
-      const c = check("token.form_only", "token", "The token endpoint refuses JSON bodies", "RFC 6749 §3.2", "Accept only application/x-www-form-urlencoded.");
+      const c = check(
+        "token.form_only",
+        "token",
+        "The token endpoint refuses JSON bodies",
+        "RFC 6749 §3.2",
+        "Accept only application/x-www-form-urlencoded.",
+      );
       const l = await fresh(c);
       if (l) {
         const a = clientAuth();
-        const r = await http.post(tokenEndpoint!, JSON.stringify({ ...a.body, grant_type: "authorization_code", code: l.code, code_verifier: l.verifier, redirect_uri: redirectUri }), { "content-type": "application/json", ...a.headers });
+        const r = await http.post(
+          tokenEndpoint!,
+          JSON.stringify({
+            ...a.body,
+            grant_type: "authorization_code",
+            code: l.code,
+            code_verifier: l.verifier,
+            redirect_uri: redirectUri,
+          }),
+          { "content-type": "application/json", ...a.headers },
+        );
         if (r.status === 200) c.fail("a JSON body was accepted");
         else c.pass(`refused with ${r.status}${errorOf(r) ? ` ${errorOf(r)}` : ""}`);
       }
     }
     {
-      const c = check("token.wrong_verifier", "token", "A wrong PKCE verifier is refused", "RFC 7636 §4.6", "Compare BASE64URL(SHA256(code_verifier)) with the stored challenge.");
+      const c = check(
+        "token.wrong_verifier",
+        "token",
+        "A wrong PKCE verifier is refused",
+        "RFC 7636 §4.6",
+        "Compare BASE64URL(SHA256(code_verifier)) with the stored challenge.",
+      );
       const l = await fresh(c);
       if (l) {
         const r = await exchange(l, { code_verifier: randomString(32) });
@@ -506,7 +734,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const c = check("token.redirect_mismatch", "token", "A different redirect_uri at the token step is refused", "RFC 6749 §4.1.3", "Require the token request's redirect_uri to equal the one in the authorization request.");
+      const c = check(
+        "token.redirect_mismatch",
+        "token",
+        "A different redirect_uri at the token step is refused",
+        "RFC 6749 §4.1.3",
+        "Require the token request's redirect_uri to equal the one in the authorization request.",
+      );
       const l = await fresh(c);
       if (l) {
         const ru = new URL(redirectUri);
@@ -521,7 +755,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const c = check("token.resource_mismatch", "token", "A different resource at the token step is refused", "RFC 8707 §2.2", "Refuse a token request whose resource differs from the authorization request (invalid_target).");
+      const c = check(
+        "token.resource_mismatch",
+        "token",
+        "A different resource at the token step is refused",
+        "RFC 8707 §2.2",
+        "Refuse a token request whose resource differs from the authorization request (invalid_target).",
+      );
       const l = await fresh(c);
       if (l) {
         const r = await exchange(l, { resource: UNKNOWN_RESOURCE });
@@ -531,8 +771,20 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const c1 = check("token.code_once", "token", "A code works only once", "RFC 6749 §4.1.2; OAuth 2.1 §4.1.3", "Mark codes used atomically; refuse a second use.");
-      const c2 = check("token.code_reuse_revokes", "token", "Reusing a code revokes the tokens it produced", "RFC 9700 §4.5; OAuth 2.1 §4.1.3", "When a used code comes back, revoke the refresh tokens issued from it.");
+      const c1 = check(
+        "token.code_once",
+        "token",
+        "A code works only once",
+        "RFC 6749 §4.1.2; OAuth 2.1 §4.1.3",
+        "Mark codes used atomically; refuse a second use.",
+      );
+      const c2 = check(
+        "token.code_reuse_revokes",
+        "token",
+        "Reusing a code revokes the tokens it produced",
+        "RFC 9700 §4.5; OAuth 2.1 §4.1.3",
+        "When a used code comes back, revoke the refresh tokens issued from it.",
+      );
       const l = await login();
       if (!l.ok) {
         c1.skip(l.reason);
@@ -557,7 +809,13 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const c = check("token.code_expiry", "token", "Codes expire quickly", "RFC 6749 §4.1.2 (max 10 minutes; 60 s recommended)", "Expire authorization codes after about 60 seconds.");
+      const c = check(
+        "token.code_expiry",
+        "token",
+        "Codes expire quickly",
+        "RFC 6749 §4.1.2 (max 10 minutes; 60 s recommended)",
+        "Expire authorization codes after about 60 seconds.",
+      );
       if (!o.slow) c.skip("run with --slow to wait 65 seconds");
       else {
         const l = await fresh(c);
@@ -572,8 +830,20 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
 
     // Refresh
     {
-      const rot = check("refresh.rotation", "refresh", "Refresh tokens rotate", "OAuth 2.1 §4.3.1; MCP authorization (public clients)", "Issue a new refresh token on every refresh and mark the old one used.");
-      const retry = check("refresh.retry", "refresh", "An old refresh token used again right away", "RFC 9700 §4.14.2", "Either refuse it (invalid_grant, revoking the family) or, within a few seconds, return the same new tokens.");
+      const rot = check(
+        "refresh.rotation",
+        "refresh",
+        "Refresh tokens rotate",
+        "OAuth 2.1 §4.3.1; MCP authorization (public clients)",
+        "Issue a new refresh token on every refresh and mark the old one used.",
+      );
+      const retry = check(
+        "refresh.retry",
+        "refresh",
+        "An old refresh token used again right away",
+        "RFC 9700 §4.14.2",
+        "Either refuse it (invalid_grant, revoking the family) or, within a few seconds, return the same new tokens.",
+      );
       const l = await login();
       const t = l.ok ? tokensOf(await exchange(l)) : {};
       if (!l.ok) {
@@ -603,8 +873,20 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       }
     }
     {
-      const reuse = check("refresh.reuse_refused", "refresh", "A refresh token is refused once its successor was used", "RFC 9700 §4.14.2; OAuth 2.1 §4.3.1", "Refuse used refresh tokens with invalid_grant.");
-      const fam = check("refresh.family_revoked", "refresh", "Reuse revokes the whole family", "RFC 9700 §4.14.2", "When a used refresh token comes back, revoke every token descended from the same sign-in.");
+      const reuse = check(
+        "refresh.reuse_refused",
+        "refresh",
+        "A refresh token is refused once its successor was used",
+        "RFC 9700 §4.14.2; OAuth 2.1 §4.3.1",
+        "Refuse used refresh tokens with invalid_grant.",
+      );
+      const fam = check(
+        "refresh.family_revoked",
+        "refresh",
+        "Reuse revokes the whole family",
+        "RFC 9700 §4.14.2",
+        "When a used refresh token comes back, revoke every token descended from the same sign-in.",
+      );
       const l = await login();
       const t = l.ok ? tokensOf(await exchange(l)) : {};
       if (!l.ok || !t.refresh_token) {
@@ -630,14 +912,30 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
 
     // Audience
     {
-      const own = check("audience.own", "audience", "The token works at its own resource", "RFC 8707", "Accept tokens whose audience is this resource.");
-      const other = check("audience.other", "audience", "The token is refused at another resource", "RFC 8707; MCP authorization (audience MUST be checked)", "Check that the token's audience is exactly this resource.");
+      const own = check(
+        "audience.own",
+        "audience",
+        "The token works at its own resource",
+        "RFC 8707",
+        "Accept tokens whose audience is this resource.",
+      );
+      const other = check(
+        "audience.other",
+        "audience",
+        "The token is refused at another resource",
+        "RFC 8707; MCP authorization (audience MUST be checked)",
+        "Check that the token's audience is exactly this resource.",
+      );
       const at = t0Tokens.access_token;
       if (!at) {
         own.skip("no access token");
         other.skip("no access token");
       } else {
-        const init = (bearer: string): RequestInit => ({ method: "POST", headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) });
+        const init = (bearer: string): RequestInit => ({
+          method: "POST",
+          headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+        });
         const r = await http.request(o.resource, init(at));
         if (r.status === 401 || r.status === 403) own.warn(`answered ${r.status} for a fresh token`);
         else own.pass(`answered ${r.error ?? r.status}`);
@@ -660,7 +958,8 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
       ["dcr.valid", "Registers a valid public client"],
     ];
     if (!registrationEndpoint) {
-      for (const [id, title] of ids) check(id, "dcr", title, "RFC 7591", "List registration_endpoint in metadata.").fail("no registration_endpoint in metadata");
+      for (const [id, title] of ids)
+        check(id, "dcr", title, "RFC 7591", "List registration_endpoint in metadata.").fail("no registration_endpoint in metadata");
     } else {
       const reg = (uris: string[]) =>
         http.request(registrationEndpoint, {
@@ -668,13 +967,28 @@ export async function checkServer(o: CheckOptions): Promise<CheckReport> {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ client_name: "mcp-signin-check", redirect_uris: uris, token_endpoint_auth_method: "none" }),
         });
-      for (const [key, uri] of [["javascript", "javascript:alert(1)"], ["http", "http://evil.example/cb"]] as const) {
-        const c = check(`dcr.${key}`, "dcr", ids.find((x) => x[0] === `dcr.${key}`)![1], "RFC 7591 §5; OAuth 2.1 §2.3.1", "Accept only https redirect URIs (or http on loopback).");
+      for (const [key, uri] of [
+        ["javascript", "javascript:alert(1)"],
+        ["http", "http://evil.example/cb"],
+      ] as const) {
+        const c = check(
+          `dcr.${key}`,
+          "dcr",
+          ids.find((x) => x[0] === `dcr.${key}`)![1],
+          "RFC 7591 §5; OAuth 2.1 §2.3.1",
+          "Accept only https redirect URIs (or http on loopback).",
+        );
         const r = await reg([uri]);
         if (r.status >= 200 && r.status < 300) c.fail(`registered ${uri}`);
         else c.pass(`refused with ${r.error ?? r.status} ${errorOf(r) ?? ""}`.trim());
       }
-      const c = check("dcr.valid", "dcr", "Registers a valid public client", "RFC 7591 §3.2.1", "Return 201 with client_id for valid metadata.");
+      const c = check(
+        "dcr.valid",
+        "dcr",
+        "Registers a valid public client",
+        "RFC 7591 §3.2.1",
+        "Return 201 with client_id for valid metadata.",
+      );
       const r = await reg([redirectUri]);
       const id = r.json && typeof r.json === "object" ? (r.json as Md).client_id : undefined;
       if ((r.status === 201 || r.status === 200) && typeof id === "string") c.pass(`client_id ${id.slice(0, 24)}…`);

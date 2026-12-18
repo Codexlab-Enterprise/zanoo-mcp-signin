@@ -5,39 +5,99 @@
   "license": "MIT",
   "author": "Zanoo (https://zanoo.in)",
   "homepage": "https://zanoo.in/mcp-signin",
-  "repository": { "type": "git", "url": "git+https://github.com/zanoo/mcp-signin.git", "directory": "packages/mcp-signin" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zanoo/mcp-signin.git",
+    "directory": "packages/mcp-signin"
+  },
   "bugs": "https://github.com/zanoo/mcp-signin/issues",
-  "keywords": ["mcp", "oauth", "oauth2.1", "authorization-server", "chatgpt", "claude", "model-context-protocol", "cimd", "pkce"],
+  "keywords": [
+    "mcp",
+    "oauth",
+    "oauth2.1",
+    "authorization-server",
+    "chatgpt",
+    "claude",
+    "model-context-protocol",
+    "cimd",
+    "pkce"
+  ],
   "type": "module",
   "sideEffects": false,
-  "engines": { "node": ">=20.19.0" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "import": "./dist/index.js", "require": "./dist/index.cjs" },
-    "./resource": { "import": "./dist/resource/index.js", "require": "./dist/resource/index.cjs" },
-    "./presets": { "import": "./dist/presets/index.js", "require": "./dist/presets/index.cjs" },
-    "./express": { "import": "./dist/adapters/express.js", "require": "./dist/adapters/express.cjs" },
-    "./fastify": { "import": "./dist/adapters/fastify.js", "require": "./dist/adapters/fastify.cjs" },
-    "./hono": { "import": "./dist/adapters/hono.js", "require": "./dist/adapters/hono.cjs" },
-    "./node": { "import": "./dist/adapters/node.js", "require": "./dist/adapters/node.cjs" },
-    "./cimd-node": { "import": "./dist/cimd/node.js", "require": "./dist/cimd/node.cjs" },
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./resource": {
+      "import": "./dist/resource/index.js",
+      "require": "./dist/resource/index.cjs"
+    },
+    "./presets": {
+      "import": "./dist/presets/index.js",
+      "require": "./dist/presets/index.cjs"
+    },
+    "./express": {
+      "import": "./dist/adapters/express.js",
+      "require": "./dist/adapters/express.cjs"
+    },
+    "./fastify": {
+      "import": "./dist/adapters/fastify.js",
+      "require": "./dist/adapters/fastify.cjs"
+    },
+    "./hono": {
+      "import": "./dist/adapters/hono.js",
+      "require": "./dist/adapters/hono.cjs"
+    },
+    "./node": {
+      "import": "./dist/adapters/node.js",
+      "require": "./dist/adapters/node.cjs"
+    },
+    "./cimd-node": {
+      "import": "./dist/cimd/node.js",
+      "require": "./dist/cimd/node.cjs"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
-      "resource": ["./dist/resource/index.d.ts"],
-      "presets": ["./dist/presets/index.d.ts"],
-      "express": ["./dist/adapters/express.d.ts"],
-      "fastify": ["./dist/adapters/fastify.d.ts"],
-      "hono": ["./dist/adapters/hono.d.ts"],
-      "node": ["./dist/adapters/node.d.ts"],
-      "cimd-node": ["./dist/cimd/node.d.ts"]
+      "resource": [
+        "./dist/resource/index.d.ts"
+      ],
+      "presets": [
+        "./dist/presets/index.d.ts"
+      ],
+      "express": [
+        "./dist/adapters/express.d.ts"
+      ],
+      "fastify": [
+        "./dist/adapters/fastify.d.ts"
+      ],
+      "hono": [
+        "./dist/adapters/hono.d.ts"
+      ],
+      "node": [
+        "./dist/adapters/node.d.ts"
+      ],
+      "cimd-node": [
+        "./dist/cimd/node.d.ts"
+      ]
     }
   },
-  "bin": { "mcp-signin": "./dist/cli.js" },
+  "bin": {
+    "mcp-signin": "./dist/cli.js"
+  },
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc -p tsconfig.json --noEmit"

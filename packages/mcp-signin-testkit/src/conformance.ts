@@ -73,7 +73,14 @@ export function runStoreConformance(name: string, makeStore: () => Store | Promi
     describe("clients", () => {
       it("puts, gets, touches and deletes", async () => {
         const s = await makeStore();
-        const c: ClientRecord = { clientId: `dcr_${rnd()}`, kind: "dcr", name: "A", redirectUris: ["https://a/cb"], tokenEndpointAuthMethod: "none", createdAt: now };
+        const c: ClientRecord = {
+          clientId: `dcr_${rnd()}`,
+          kind: "dcr",
+          name: "A",
+          redirectUris: ["https://a/cb"],
+          tokenEndpointAuthMethod: "none",
+          createdAt: now,
+        };
         await s.clients.put(c);
         expect(await s.clients.get(c.clientId)).toMatchObject({ clientId: c.clientId, name: "A", redirectUris: ["https://a/cb"] });
         await s.clients.touch(c.clientId, now + 5);
@@ -83,7 +90,13 @@ export function runStoreConformance(name: string, makeStore: () => Store | Promi
       });
       it("deleteUnusedDcr removes only old DCR clients", async () => {
         const s = await makeStore();
-        const old: ClientRecord = { clientId: `dcr_${rnd()}`, kind: "dcr", redirectUris: ["https://a/cb"], tokenEndpointAuthMethod: "none", createdAt: now - 100_000 };
+        const old: ClientRecord = {
+          clientId: `dcr_${rnd()}`,
+          kind: "dcr",
+          redirectUris: ["https://a/cb"],
+          tokenEndpointAuthMethod: "none",
+          createdAt: now - 100_000,
+        };
         const used: ClientRecord = { ...old, clientId: `dcr_${rnd()}`, lastUsedAt: now };
         const stat: ClientRecord = { ...old, clientId: `st_${rnd()}`, kind: "static" };
         for (const c of [old, used, stat]) await s.clients.put(c);
@@ -180,7 +193,11 @@ export function runStoreConformance(name: string, makeStore: () => Store | Promi
         const s = await makeStore();
         const r = refresh();
         await s.refreshTokens.put(r);
-        expect(await s.refreshTokens.get(r.hash)).toMatchObject({ familyId: r.familyId, scopes: ["read", "write"], claims: { owner: "o1" } });
+        expect(await s.refreshTokens.get(r.hash)).toMatchObject({
+          familyId: r.familyId,
+          scopes: ["read", "write"],
+          claims: { owner: "o1" },
+        });
         expect(await s.refreshTokens.markUsed(r.hash, { usedAt: now + 1, successorHash: "n1", successorEnc: "e1" })).toBe(true);
         expect(await s.refreshTokens.markUsed(r.hash, { usedAt: now + 2, successorHash: "n2", successorEnc: "e2" })).toBe(false);
         expect(await s.refreshTokens.get(r.hash)).toMatchObject({ usedAt: now + 1, successorHash: "n1", successorEnc: "e1" });
@@ -190,7 +207,9 @@ export function runStoreConformance(name: string, makeStore: () => Store | Promi
         const r = refresh();
         await s.refreshTokens.put(r);
         const wins = await Promise.all(
-          Array.from({ length: PARALLEL }, (_, i) => s.refreshTokens.markUsed(r.hash, { usedAt: now + i, successorHash: `n${i}`, successorEnc: `e${i}` })),
+          Array.from({ length: PARALLEL }, (_, i) =>
+            s.refreshTokens.markUsed(r.hash, { usedAt: now + i, successorHash: `n${i}`, successorEnc: `e${i}` }),
+          ),
         );
         expect(wins.filter(Boolean).length).toBe(1);
         const i = wins.indexOf(true);
@@ -242,7 +261,12 @@ export function runStoreConformance(name: string, makeStore: () => Store | Promi
         const s = await makeStore();
         const id = `https://client.example/${rnd()}.json`;
         expect(await s.cimdCache.get(id)).toBeNull();
-        const entry = { document: { client_id: id, redirect_uris: ["https://x/cb"] }, fetchedAt: now, freshUntil: now + 1, staleUntil: now + 2 };
+        const entry = {
+          document: { client_id: id, redirect_uris: ["https://x/cb"] },
+          fetchedAt: now,
+          freshUntil: now + 1,
+          staleUntil: now + 2,
+        };
         await s.cimdCache.put(id, entry);
         expect(await s.cimdCache.get(id)).toEqual(entry);
       });

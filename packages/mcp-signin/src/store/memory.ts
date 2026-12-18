@@ -1,12 +1,4 @@
-import type {
-  CimdCacheEntry,
-  ClientRecord,
-  CodeRecord,
-  GrantRecord,
-  InteractionRecord,
-  RefreshRecord,
-  Store,
-} from "../types.js";
+import type { CimdCacheEntry, ClientRecord, CodeRecord, GrantRecord, InteractionRecord, RefreshRecord, Store } from "../types.js";
 
 const clone = <T>(v: T): T => structuredClone(v);
 

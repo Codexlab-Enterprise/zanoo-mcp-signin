@@ -54,8 +54,8 @@ export interface ResourceServer {
   metadataPath: string;
   metadataUrl: string;
   metadata: Record<string, unknown>;
-  /** Answers the metadata request if `request` is for metadataPath, else null. */
-  handleMetadata(request: Request): Response | null;
+  /** Answers the metadata request if `request` is for metadataPath, else null. Carries `paths` for the adapters. */
+  handleMetadata: ((request: Request) => Response | null) & { readonly paths: readonly string[] };
   /** Checks the bearer token. On failure returns the exact Response to send. */
   authenticate(request: Request, options?: { scopes?: string[] }): Promise<AuthenticateResult>;
   /** Checks a token string directly. Throws on any problem. */
@@ -63,7 +63,14 @@ export interface ResourceServer {
   /** WWW-Authenticate value asking for more scopes (for a tool that needs more access). */
   insufficientScope(scopes: string[]): Response;
   /** Shape the MCP TypeScript SDK uses for `authInfo`. */
-  authInfo(auth: AuthResult): { token: string; clientId: string; scopes: string[]; expiresAt: number; resource: URL; extra: Record<string, unknown> };
+  authInfo(auth: AuthResult): {
+    token: string;
+    clientId: string;
+    scopes: string[];
+    expiresAt: number;
+    resource: URL;
+    extra: Record<string, unknown>;
+  };
 }
 
 const q = (s: string) => s.replace(/["\\]/g, "");
@@ -139,23 +146,38 @@ export function createResourceServer(o: ResourceServerOptions): ResourceServer {
     };
   }
 
-  return {
-    metadataPath,
-    metadataUrl,
-    metadata,
-    handleMetadata(request) {
+  const handleMetadata = Object.assign(
+    function handleMetadata(request: Request): Response | null {
       if (new URL(request.url).pathname !== metadataPath) return null;
       if (request.method === "OPTIONS")
-        return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "mcp-protocol-version" } });
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-methods": "GET, OPTIONS",
+            "access-control-allow-headers": "mcp-protocol-version",
+          },
+        });
       return new Response(JSON.stringify(metadata), {
         status: 200,
         headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "public, max-age=300" },
       });
     },
+    { paths: Object.freeze([metadataPath]) },
+  );
+
+  return {
+    metadataPath,
+    metadataUrl,
+    metadata,
+    handleMetadata,
     async authenticate(request, opts = {}) {
       const url = new URL(request.url);
       if (url.searchParams.has("access_token"))
-        return fail(400, "token_in_query", { error: "invalid_request", error_description: "Send the token in the Authorization header, not the URL" });
+        return fail(400, "token_in_query", {
+          error: "invalid_request",
+          error_description: "Send the token in the Authorization header, not the URL",
+        });
       const header = request.headers.get("authorization");
       if (!header) return fail(401, "missing_token", { scope: opts.scopes?.join(" ") ?? o.scopesSupported?.join(" ") });
       const m = /^bearer\s+([A-Za-z0-9\-._~+/]+=*)\s*$/i.exec(header);
@@ -164,7 +186,10 @@ export function createResourceServer(o: ResourceServerOptions): ResourceServer {
       try {
         auth = await verify(m[1]!);
       } catch (e) {
-        return fail(401, (e as Error)?.message ?? "invalid_token", { error: "invalid_token", error_description: "The access token is not valid" });
+        return fail(401, (e as Error)?.message ?? "invalid_token", {
+          error: "invalid_token",
+          error_description: "The access token is not valid",
+        });
       }
       const missing = (opts.scopes ?? []).filter((s) => !auth.scopes.includes(s));
       if (missing.length)

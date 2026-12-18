@@ -4,7 +4,10 @@
 const PRESETS = {
   chatgpt: { id: "https://chatgpt.com/oauth/client.json", redirects: ["https://chatgpt.com/connector_platform_oauth_redirect"] },
   claude: { id: "https://claude.ai/oauth/mcp-oauth-client-metadata", redirects: ["https://claude.ai/api/mcp/auth_callback"] },
-  "claude-code": { id: "https://claude.ai/oauth/claude-code-client-metadata", redirects: ["http://localhost/callback", "http://127.0.0.1/callback"] },
+  "claude-code": {
+    id: "https://claude.ai/oauth/claude-code-client-metadata",
+    redirects: ["http://localhost/callback", "http://127.0.0.1/callback"],
+  },
   vscode: { id: "https://vscode.dev/oauth/client-metadata.json", redirects: ["http://127.0.0.1:33418/", "https://vscode.dev/redirect"] },
 };
 // Keep in step with packages/mcp-signin/src/presets/index.ts (a test checks they match).

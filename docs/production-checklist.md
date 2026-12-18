@@ -1,6 +1,7 @@
 # Production checklist
 
 **Before going live:**
+
 - [ ] `issuer`, resource URIs and the consent page are all **https**.
 - [ ] The signing key lives in a secret store, not in the repo.
 - [ ] A real store is used (Mongo, Redis or Postgres), with indexes/migrations run.

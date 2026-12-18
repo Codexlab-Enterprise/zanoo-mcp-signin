@@ -18,6 +18,7 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm build # the examples and the core tests type-check against built packages
       - run: pnpm typecheck
       - run: pnpm threats:check
 
@@ -30,7 +31,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with: { node-version: ${{ matrix.node }}, cache: pnpm }
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
@@ -88,6 +91,6 @@ jobs:
       - name: Start the conformance example
         run: node examples/conformance-server/server.mjs & sleep 2
       - name: Our test kit
-        run: node packages/mcp-signin-testkit/dist/cli.js http://127.0.0.1:4100/oauth --resource http://127.0.0.1:4100/mcp --client-id conformance --redirect-uri http://127.0.0.1:3000/callback
+        run: node packages/mcp-signin-testkit/dist/cli.js http://127.0.0.1:4100/oauth --resource http://127.0.0.1:4100/mcp --resource-b http://127.0.0.1:4100/mcp-b --client-id conformance --redirect-uri http://127.0.0.1:3000/callback
       - name: Official MCP authorization conformance
-        run: npx -y @modelcontextprotocol/conformance@0.2.0 authorization --url http://127.0.0.1:4100/oauth --client-id conformance --resource http://127.0.0.1:4100/mcp --port 3000 --spec-version 2026-07-28
+        run: scripts/run-conformance.sh

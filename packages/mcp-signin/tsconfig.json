@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "rootDir": ".", "outDir": "dist" },
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    // The tests use the testkit, which itself depends on this package; read its built types.
+    "paths": { "@zanoo/mcp-signin-testkit": ["../mcp-signin-testkit/dist/index.d.ts"] }
+  },
   "include": ["src", "test"]
 }

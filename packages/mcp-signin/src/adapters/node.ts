@@ -10,7 +10,7 @@
  * ```
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { readNodeBody, sendWebResponse, toWebRequest, type WebHandler } from "./shared.js";
+import { mayHandle, readNodeBody, sendWebResponse, toWebRequest, type WebHandler } from "./shared.js";
 
 export interface NodeAdapterOptions {
   /** How to find the caller's IP. Default: the socket address (put your own proxy logic here). */
@@ -21,6 +21,8 @@ export interface NodeAdapterOptions {
 export function toNodeHandler(handler: WebHandler, options: NodeAdapterOptions = {}) {
   const getIp = options.getIp ?? ((req: IncomingMessage) => req.socket?.remoteAddress);
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
+    // Not one of the kit's paths: leave the request (and its body) to your app.
+    if (!mayHandle(handler, req.url)) return false;
     let body: Uint8Array | undefined;
     try {
       body = await readNodeBody(req);

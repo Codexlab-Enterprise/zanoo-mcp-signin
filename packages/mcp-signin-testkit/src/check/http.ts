@@ -39,7 +39,14 @@ export function makeHttp(doFetch: typeof fetch, timeoutMs: number): Http {
       }
       return { status: r.status, headers: r.headers, text, json, ms: Date.now() - t0 };
     } catch (e) {
-      return { status: 0, headers: new Headers(), text: "", json: undefined, ms: Date.now() - t0, error: e instanceof Error ? e.message : String(e) };
+      return {
+        status: 0,
+        headers: new Headers(),
+        text: "",
+        json: undefined,
+        ms: Date.now() - t0,
+        error: e instanceof Error ? e.message : String(e),
+      };
     }
   };
   return {

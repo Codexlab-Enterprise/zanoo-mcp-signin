@@ -15,12 +15,31 @@ const auth = await createAuthServer({
 });
 const verifier = b64(randomBytes(32));
 const challenge = b64(createHash("sha256").update(verifier).digest());
-const q = new URLSearchParams({ response_type: "code", client_id: "smoke", redirect_uri: "http://127.0.0.1:1/cb", code_challenge: challenge, code_challenge_method: "S256", resource: "https://mcp.example.com/mcp" });
+const q = new URLSearchParams({
+  response_type: "code",
+  client_id: "smoke",
+  redirect_uri: "http://127.0.0.1:1/cb",
+  code_challenge: challenge,
+  code_challenge_method: "S256",
+  resource: "https://mcp.example.com/mcp",
+});
 const a = await auth.handle(new Request(`https://auth.example.com/oauth/authorize?${q}`));
 const id = new URL(a.headers.get("location")).searchParams.get("interaction");
 const { redirectTo } = await auth.interactions.approve(id, { subject: "u" });
 const code = new URL(redirectTo).searchParams.get("code");
-const t = await auth.handle(new Request("https://auth.example.com/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: "http://127.0.0.1:1/cb", client_id: "smoke" }) }));
+const t = await auth.handle(
+  new Request("https://auth.example.com/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+      redirect_uri: "http://127.0.0.1:1/cb",
+      client_id: "smoke",
+    }),
+  }),
+);
 const body = await t.json();
 const rs = createResourceServer({ resource: "https://mcp.example.com/mcp", issuer: "https://auth.example.com/oauth", jwks: auth.jwks });
 const r = await rs.authenticate(new Request("https://mcp.example.com/mcp", { headers: { authorization: `Bearer ${body.access_token}` } }));

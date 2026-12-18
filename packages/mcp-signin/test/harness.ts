@@ -52,10 +52,21 @@ export async function setup(over: Partial<AuthServerOptions> = {}) {
       static: [
         { clientId: "local-app", redirectUris: ["http://127.0.0.1/callback", "https://app.example.com/cb"] },
         { clientId: "server-app", redirectUris: ["https://server.example.com/cb"], secret: "s".repeat(40) },
-        { clientId: "post-app", redirectUris: ["https://post.example.com/cb"], secret: "p".repeat(40), tokenEndpointAuthMethod: "client_secret_post" },
+        {
+          clientId: "post-app",
+          redirectUris: ["https://post.example.com/cb"],
+          secret: "p".repeat(40),
+          tokenEndpointAuthMethod: "client_secret_post",
+        },
       ],
     },
-    hooks: { onEvent: (e) => void events.push(e), onWarning: () => {}, onError: (e) => { throw e; } },
+    hooks: {
+      onEvent: (e) => void events.push(e),
+      onWarning: () => {},
+      onError: (e) => {
+        throw e;
+      },
+    },
     now: () => clock.t,
     ...over,
   });
@@ -97,25 +108,54 @@ export async function setup(over: Partial<AuthServerOptions> = {}) {
   }
 
   /** Full sign-in up to the code. */
-  async function signIn(p: Record<string, string> = {}, approve: { subject?: string; scopes?: string[]; claims?: Record<string, unknown> } = {}) {
+  async function signIn(
+    p: Record<string, string> = {},
+    approve: { subject?: string; scopes?: string[]; claims?: Record<string, unknown> } = {},
+  ) {
     const a = await authorize(p);
     if (!a.interaction) throw new Error(`authorize did not reach consent: ${a.res.status} ${a.loc}`);
     const { redirectTo } = await auth.interactions.approve(a.interaction, { subject: "user-1", ...approve });
     const u = new URL(redirectTo);
-    return { ...a, redirectTo, code: u.searchParams.get("code")!, redirectUri: a.params.get("redirect_uri")!, clientId: a.params.get("client_id")! };
+    return {
+      ...a,
+      redirectTo,
+      code: u.searchParams.get("code")!,
+      redirectUri: a.params.get("redirect_uri")!,
+      clientId: a.params.get("client_id")!,
+    };
   }
 
-  async function exchange(s: { code: string; verifier: string; redirectUri: string; clientId: string }, extra: Record<string, string> = {}, headers: Record<string, string> = {}) {
+  async function exchange(
+    s: { code: string; verifier: string; redirectUri: string; clientId: string },
+    extra: Record<string, string> = {},
+    headers: Record<string, string> = {},
+  ) {
     return call(
       "/oauth/token",
-      form({ grant_type: "authorization_code", code: s.code, code_verifier: s.verifier, redirect_uri: s.redirectUri, client_id: s.clientId, ...extra }, headers),
+      form(
+        {
+          grant_type: "authorization_code",
+          code: s.code,
+          code_verifier: s.verifier,
+          redirect_uri: s.redirectUri,
+          client_id: s.clientId,
+          ...extra,
+        },
+        headers,
+      ),
     );
   }
 
   async function tokens(p: Record<string, string> = {}, approve: Parameters<typeof signIn>[1] = {}) {
     const s = await signIn(p, approve);
     const res = await exchange(s);
-    const body = (await res.json()) as { access_token: string; refresh_token: string; scope: string; expires_in: number; token_type: string };
+    const body = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+      scope: string;
+      expires_in: number;
+      token_type: string;
+    };
     if (res.status !== 200) throw new Error(`exchange failed: ${JSON.stringify(body)}`);
     return { ...s, ...body };
   }

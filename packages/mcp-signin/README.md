@@ -3,6 +3,7 @@
 **Sign-in for MCP servers, so ChatGPT, Claude and Claude Code can connect to your product. It keeps your own login and comes with safe defaults.**
 
 You already have users and a login. To let them connect your product to ChatGPT or Claude, your MCP server needs an OAuth 2.1 sign-in in front of it. This kit is that sign-in:
+
 - It runs the OAuth part (metadata, authorize, token, refresh, revoke).
 - It hands the browser to **your** login and consent page.
 - It gives your MCP server the token checks the MCP spec requires.
@@ -68,7 +69,7 @@ const rs = createResourceServer({
   scopesSupported: ["notes.read", "notes.write"],
 });
 
-mcpApp.use(toExpress((req) => rs.handleMetadata(req))); // /.well-known/oauth-protected-resource/mcp
+mcpApp.use(toExpress(rs.handleMetadata)); // /.well-known/oauth-protected-resource/mcp
 mcpApp.post("/mcp", async (req, res, next) => {
   const r = await rs.authenticate(toWebRequest(req), { scopes: ["notes.read"] });
   if (!r.ok) return sendWebResponse(res, r.response); // 401 with resource_metadata, or 403 insufficient_scope
@@ -103,16 +104,16 @@ createResourceServer({ …, isRevoked: async (claims) => !(await auth.grants.isA
 
 ## Options you'll most likely change
 
-| Option | Default | Notes |
-|---|---|---|
-| `clients.cimd.allow` | any public client | e.g. `allowOnly(["chatgpt", "claude", "claude-code"])` from `@zanoo/mcp-signin/presets` |
-| `clients.dcr` | off | Dynamic Client Registration is deprecated in MCP; turn it on only for older clients |
-| `clients.static` | none | Your own apps, partners, MCP Inspector (`inspectorClient()`) |
-| `tokens.accessTtl` | `1h` | 5m–24h |
-| `tokens.refreshTtl` / `refreshMaxLifetime` | `30d` / `90d` | sliding, then a hard end |
-| `tokens.refreshRetryWindow` | `10s` | a lost refresh answer can be retried once; `0` turns it off |
-| `hooks.onEvent` | — | audit log: sign-ins, refreshes, reuse detected, revocations |
-| `rateLimits` | sensible | pass the real client IP from your framework |
+| Option                                     | Default           | Notes                                                                                   |
+| ------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------- |
+| `clients.cimd.allow`                       | any public client | e.g. `allowOnly(["chatgpt", "claude", "claude-code"])` from `@zanoo/mcp-signin/presets` |
+| `clients.dcr`                              | off               | Dynamic Client Registration is deprecated in MCP; turn it on only for older clients     |
+| `clients.static`                           | none              | Your own apps, partners, MCP Inspector (`inspectorClient()`)                            |
+| `tokens.accessTtl`                         | `1h`              | 5m–24h                                                                                  |
+| `tokens.refreshTtl` / `refreshMaxLifetime` | `30d` / `90d`     | sliding, then a hard end                                                                |
+| `tokens.refreshRetryWindow`                | `10s`             | a lost refresh answer can be retried once; `0` turns it off                             |
+| `hooks.onEvent`                            | —                 | audit log: sign-ins, refreshes, reuse detected, revocations                             |
+| `rateLimits`                               | sensible          | pass the real client IP from your framework                                             |
 
 ## Keys
 
@@ -146,6 +147,7 @@ npx @zanoo/mcp-signin-testkit https://api.example.com/oauth --resource https://m
 ## Credits
 
 We learned from:
+
 - [node-oidc-provider](https://github.com/panva/node-oidc-provider)
 - [Cloudflare's workers-oauth-provider](https://github.com/cloudflare/workers-oauth-provider)
 - [Better Auth](https://better-auth.com)

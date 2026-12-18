@@ -22,6 +22,7 @@ setInterval(() => cleanup(query, Date.now()), 3_600_000); // deletes rows nobody
 ## Tables
 
 All tables are named `mcp_signin_*`:
+
 - `clients`
 - `interactions`
 - `codes`
@@ -35,12 +36,13 @@ Times are `bigint` milliseconds. Lists and claims are `jsonb`. With `schema`, th
 ## What is atomic, and how
 
 Every step where exactly one caller may win is a single statement:
+
 - **using a code:** `UPDATE … WHERE used_at IS NULL RETURNING`
 - **marking a refresh token used:** `UPDATE … WHERE used_at IS NULL AND revoked_at IS NULL RETURNING`
 - **taking an interaction:** `DELETE … RETURNING`
 - **one active grant per user, app and resource:** `INSERT … ON CONFLICT` on the partial unique index `(subject, client_id, resource) WHERE revoked_at IS NULL`
 - **rate limits:** `INSERT … ON CONFLICT DO UPDATE SET count = count + 1`
 
-The store passes the conformance suite from `@zanoo/mcp-signin-testkit`. Set `DATABASE_URL` to run it against a real Postgres; otherwise it runs on PGlite.
+The store passes the conformance suite from `@zanoo/mcp-signin-testkit`. Set `MCP_SIGNIN_TEST_PG_URL` to run it against a real Postgres (use a throwaway database: the tests create and drop rows); otherwise it runs on PGlite.
 
 Licence: MIT (see the repository root).

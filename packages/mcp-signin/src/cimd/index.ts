@@ -83,8 +83,7 @@ export interface CimdClient {
   redirectUris: string[];
 }
 
-const str = (v: unknown, max: number): string | undefined =>
-  typeof v === "string" && v.length > 0 && v.length <= max ? v : undefined;
+const str = (v: unknown, max: number): string | undefined => (typeof v === "string" && v.length > 0 && v.length <= max ? v : undefined);
 
 const httpsUrl = (v: unknown): string | undefined => {
   const s = str(v, 2000);

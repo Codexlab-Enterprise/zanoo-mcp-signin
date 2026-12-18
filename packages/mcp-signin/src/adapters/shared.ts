@@ -1,7 +1,26 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-/** Any handler the kit exposes: the sign-in server's handle(), or a resource helper. */
-export type WebHandler = (request: Request, context?: { ip?: string }) => Promise<Response | null> | Response | null;
+/**
+ * Any handler the kit exposes: the sign-in server's handle(), or a resource helper.
+ * `paths` (set on auth.handle and resourceServer.handleMetadata) lets the Node and
+ * Express adapters pass every other request through untouched, body included.
+ * Wrapping them in your own function drops `paths`: pass them as they are.
+ */
+export type WebHandler = ((request: Request, context?: { ip?: string }) => Promise<Response | null> | Response | null) & {
+  readonly paths?: readonly string[];
+};
+
+/** False when the handler lists its paths and this request is for none of them. */
+export function mayHandle(handler: WebHandler, rawUrl: string | undefined): boolean {
+  if (!handler.paths) return true;
+  let pathname: string;
+  try {
+    pathname = new URL(rawUrl ?? "/", "http://placeholder").pathname;
+  } catch {
+    return false;
+  }
+  return handler.paths.includes(pathname);
+}
 
 const MAX = 64 * 1024;
 

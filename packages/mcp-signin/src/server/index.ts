@@ -20,14 +20,17 @@ export type GrantView = Pick<
 >;
 
 export interface AuthServer {
-  /** Handles a request if it is for one of the kit's paths; otherwise returns null so your app can handle it. */
-  handle(request: Request, context?: HandleContext): Promise<Response | null>;
+  /**
+   * Handles a request if it is for one of the kit's paths; otherwise returns null so your app can handle it.
+   * Carries `handle.paths`, which the Node and Express adapters use to leave every other request (and its body) alone.
+   */
+  handle: ((request: Request, context?: HandleContext) => Promise<Response | null>) & { readonly paths: readonly string[] };
   /** RFC 8414 metadata this server publishes. */
   metadata: Record<string, unknown>;
   /** Public keys (for resource servers that load keys directly). */
   jwks: { keys: JWK[] };
   /** Paths the kit answers, for frameworks that register routes one by one. */
-  paths: string[];
+  paths: readonly string[];
   interactions: {
     /** Details for your consent page; null if unknown or expired. */
     get(id: string): Promise<InteractionView | null>;
@@ -92,8 +95,7 @@ export async function createAuthServer(options: AuthServerOptions): Promise<Auth
   if (ctx.r.dcr) paths.push(route.register);
   if (ctx.r.introspection.size) paths.push(route.introspect);
 
-  const methodNotAllowed = (allow: string) =>
-    new Response(null, { status: 405, headers: { allow, ...CORS_HEADERS } });
+  const methodNotAllowed = (allow: string) => new Response(null, { status: 405, headers: { allow, ...CORS_HEADERS } });
 
   async function apiCall(fn: () => Promise<Response>): Promise<Response> {
     try {
@@ -148,12 +150,13 @@ export async function createAuthServer(options: AuthServerOptions): Promise<Auth
     if (!g) return false;
     const changed = await ctx.store.grants.revoke(id, now);
     await ctx.store.refreshTokens.revokeByGrant(id, now);
-    if (changed) await ctx.emit({ type: "grant.revoked", clientId: g.clientId, subject: g.subject, grantId: id, reason: reason ?? "revoked" });
+    if (changed)
+      await ctx.emit({ type: "grant.revoked", clientId: g.clientId, subject: g.subject, grantId: id, reason: reason ?? "revoked" });
     return changed;
   }
 
   return {
-    handle,
+    handle: Object.assign(handle, { paths: Object.freeze([...paths]) }),
     metadata,
     jwks: ctx.keys.jwks,
     paths,

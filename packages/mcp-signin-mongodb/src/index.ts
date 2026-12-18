@@ -14,15 +14,7 @@
  */
 
 import type { Collection, Db, Document } from "mongodb";
-import type {
-  CimdCacheEntry,
-  ClientRecord,
-  CodeRecord,
-  GrantRecord,
-  InteractionRecord,
-  RefreshRecord,
-  Store,
-} from "@zanoo/mcp-signin";
+import type { CimdCacheEntry, ClientRecord, CodeRecord, GrantRecord, InteractionRecord, RefreshRecord, Store } from "@zanoo/mcp-signin";
 
 export interface MongoStoreOptions {
   db: Db;
@@ -215,13 +207,24 @@ export function mongoStore(options: MongoStoreOptions): MongoStore {
       async get(id) {
         const d = await cimd.findOne({ _id: id as never });
         if (!d) return null;
-        return { document: JSON.parse(d.document as string), fetchedAt: d.fetchedAt, freshUntil: d.freshUntil, staleUntil: d.staleUntil } as CimdCacheEntry;
+        return {
+          document: JSON.parse(d.document as string),
+          fetchedAt: d.fetchedAt,
+          freshUntil: d.freshUntil,
+          staleUntil: d.staleUntil,
+        } as CimdCacheEntry;
       },
       async put(id, e) {
         // Stored as a string: client documents may use key names MongoDB treats specially.
         await cimd.replaceOne(
           { _id: id as never },
-          { document: JSON.stringify(e.document), fetchedAt: e.fetchedAt, freshUntil: e.freshUntil, staleUntil: e.staleUntil, deleteAt: new Date(e.staleUntil) },
+          {
+            document: JSON.stringify(e.document),
+            fetchedAt: e.fetchedAt,
+            freshUntil: e.freshUntil,
+            staleUntil: e.staleUntil,
+            deleteAt: new Date(e.staleUntil),
+          },
           { upsert: true },
         );
       },

@@ -42,7 +42,7 @@ const V4_RANGES: V4Range[] = V4_BLOCKED.map(([a, len]) => [v4ToInt(a)!, len]);
 function v4Blocked(n: number): boolean {
   return V4_RANGES.some(([net, len]) => {
     const mask = len === 0 ? 0 : (0xffffffff << (32 - len)) >>> 0;
-    return ((n & mask) >>> 0) === ((net & mask) >>> 0);
+    return (n & mask) >>> 0 === (net & mask) >>> 0;
   });
 }
 

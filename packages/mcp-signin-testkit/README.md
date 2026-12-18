@@ -27,18 +27,18 @@ FAIL  Refuses a redirect_uri with a longer path
 
 The command exits with `1` if any check fails, `0` if none fail, and `2` for usage errors. Add `--json` to get the report as JSON.
 
-| Option | Meaning |
-|---|---|
-| `--resource <url>` | The MCP server URL, exactly as users enter it (required) |
-| `--client-id <id>` | A client that can sign in. Without one, the checker registers a client through DCR if the server offers it |
-| `--client-secret <s>` | The secret for a confidential client, sent with HTTP Basic |
-| `--redirect-uri <uri>` | The client's registered redirect URI (default `http://127.0.0.1:53682/callback`) |
-| `--scope <scopes>` | The scopes to ask for |
-| `--resource-b <url>` | A second resource on the same issuer. A token issued for `--resource` must be refused there |
-| `--login-script <path>` | An ESM module that finishes the login (see below) |
-| `--dcr` | Run the registration checks even if the metadata does not list a registration endpoint |
-| `--slow` | Include the checks that wait, such as code expiry (about 65 s) |
-| `--timeout <ms>` | The time limit for each request (default 10000) |
+| Option                  | Meaning                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--resource <url>`      | The MCP server URL, exactly as users enter it (required)                                                   |
+| `--client-id <id>`      | A client that can sign in. Without one, the checker registers a client through DCR if the server offers it |
+| `--client-secret <s>`   | The secret for a confidential client, sent with HTTP Basic                                                 |
+| `--redirect-uri <uri>`  | The client's registered redirect URI (default `http://127.0.0.1:53682/callback`)                           |
+| `--scope <scopes>`      | The scopes to ask for                                                                                      |
+| `--resource-b <url>`    | A second resource on the same issuer. A token issued for `--resource` must be refused there                |
+| `--login-script <path>` | An ESM module that finishes the login (see below)                                                          |
+| `--dcr`                 | Run the registration checks even if the metadata does not list a registration endpoint                     |
+| `--slow`                | Include the checks that wait, such as code expiry (about 65 s)                                             |
+| `--timeout <ms>`        | The time limit for each request (default 10000)                                                            |
 
 ### Signing in
 
@@ -69,7 +69,9 @@ const report = await checkServer({
   issuer: "http://127.0.0.1:3000/oauth",
   resource: "http://127.0.0.1:3000/mcp",
   clientId: "test-client",
-  login: async ({ authorizeUrl }) => { /* … */ return finalUrl; }, // optional
+  login: async ({ authorizeUrl }) => {
+    /* … */ return finalUrl;
+  }, // optional
 });
 console.log(formatReport(report));
 expect(report.results.filter((r) => r.status === "fail")).toEqual([]);
@@ -79,17 +81,17 @@ Each result is `{ id, area, title, status: "pass" | "fail" | "warn" | "skip", de
 
 ## What it checks
 
-| Area | Checks |
-|---|---|
-| Metadata | RFC 8414 discovery (path insertion, then fallbacks); `issuer` matches exactly; required endpoints; `response_types` includes `code`; S256 advertised (`plain` listed too: warn); CIMD usable, meaning `client_id_metadata_document_supported` plus `none` auth (warn); `authorization_response_iss_parameter_supported` (warn); refresh grant (warn) |
-| Resource | RFC 9728 metadata at the path-inserted URL; `resource` exactly equals the URL; the issuer is listed first in `authorization_servers`; no `offline_access` scope (warn); a request without a token gets 401 with `WWW-Authenticate: Bearer resource_metadata="…"` |
+| Area      | Checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Metadata  | RFC 8414 discovery (path insertion, then fallbacks); `issuer` matches exactly; required endpoints; `response_types` includes `code`; S256 advertised (`plain` listed too: warn); CIMD usable, meaning `client_id_metadata_document_supported` plus `none` auth (warn); `authorization_response_iss_parameter_supported` (warn); refresh grant (warn)                                                                                                                                                              |
+| Resource  | RFC 9728 metadata at the path-inserted URL; `resource` exactly equals the URL; the issuer is listed first in `authorization_servers`; no `offline_access` scope (warn); a request without a token gets 401 with `WWW-Authenticate: Bearer resource_metadata="…"`                                                                                                                                                                                                                                                  |
 | Authorize | A wrong `redirect_uri` is never redirected to. The checker tries suffix, sub-path, extra query, fragment, look-alike host, userinfo and other scheme variants. A loopback redirect on another port is accepted (RFC 8252), and a non-loopback redirect on another port is refused. Missing, `plain` or malformed PKCE gets an error redirect with `state` and `iss`. An unknown `resource` gets `invalid_target`, and an unknown scope gets `invalid_scope` (warn). `iss` and `state` are on the success redirect |
-| CIMD | URL client IDs that point at loopback, private, link-local or cloud metadata addresses, `localhost`, `http:`, a fragment or userinfo are refused without a redirect, and quickly |
-| Token | Code exchange works; responses have `Cache-Control: no-store`; JSON bodies are refused (form only); a wrong `code_verifier`, `redirect_uri` or `resource` is refused; a code works only once; reusing a code revokes the tokens issued from it; codes expire (with `--slow`) |
-| Refresh | Refresh tokens rotate; an immediate retry gets the same successor or `invalid_grant` (the report says which); an old token is refused once its successor has been used; reusing an old token revokes the whole family |
-| Audience | The token works at its own resource and gets 401 at `--resource-b` |
-| CORS | The token, metadata and JWKS endpoints allow browser clients; `/authorize` does not send `Access-Control-Allow-Origin` |
-| DCR | `javascript:` and non-loopback `http:` redirect URIs are refused, and a valid registration works |
+| CIMD      | URL client IDs that point at loopback, private, link-local or cloud metadata addresses, `localhost`, `http:`, a fragment or userinfo are refused without a redirect, and quickly                                                                                                                                                                                                                                                                                                                                  |
+| Token     | Code exchange works; responses have `Cache-Control: no-store`; JSON bodies are refused (form only); a wrong `code_verifier`, `redirect_uri` or `resource` is refused; a code works only once; reusing a code revokes the tokens issued from it; codes expire (with `--slow`)                                                                                                                                                                                                                                      |
+| Refresh   | Refresh tokens rotate; an immediate retry gets the same successor or `invalid_grant` (the report says which); an old token is refused once its successor has been used; reusing an old token revokes the whole family                                                                                                                                                                                                                                                                                             |
+| Audience  | The token works at its own resource and gets 401 at `--resource-b`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| CORS      | The token, metadata and JWKS endpoints allow browser clients; `/authorize` does not send `Access-Control-Allow-Origin`                                                                                                                                                                                                                                                                                                                                                                                            |
+| DCR       | `javascript:` and non-loopback `http:` redirect URIs are refused, and a valid registration works                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Store conformance
 

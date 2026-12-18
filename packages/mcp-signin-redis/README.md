@@ -35,6 +35,7 @@ const store = composeStore(mongo, {
 ## What is atomic, and how
 
 Each step where exactly one caller may win is a single Lua script or `MULTI`, which Redis runs without interleaving:
+
 - **using a code:** a script that checks and sets `usedAt`
 - **marking a refresh token used:** a script that checks `usedAt` and `revokedAt`
 - **creating or updating the one active grant per user, app and resource:** a script
@@ -45,6 +46,6 @@ Each step where exactly one caller may win is a single Lua script or `MULTI`, wh
 
 **Redis Cluster is not supported.** Scripts touch several keys that may sit in different slots. Use a single node, replicas, or Sentinel.
 
-The store passes the conformance suite from `@zanoo/mcp-signin-testkit`. Set `REDIS_URL` to run it against a real server; otherwise it runs on ioredis-mock.
+The store passes the conformance suite from `@zanoo/mcp-signin-testkit`. Set `MCP_SIGNIN_TEST_REDIS_URL` to run it against a real server (use a throwaway database); otherwise it runs on ioredis-mock.
 
 Licence: MIT (see the repository root).

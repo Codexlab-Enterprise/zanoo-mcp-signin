@@ -22,7 +22,7 @@ for (const dir of readdirSync(join(root, "packages"))) {
     continue;
   }
   const tarball = execFileSync("pnpm", ["pack", "--pack-destination", root], { cwd: pkgDir, encoding: "utf8" }).trim().split("\n").pop();
-  const tag = pj.version.includes("-") ? (pj.version.split("-")[1].split(".")[0] || "next") : "latest";
+  const tag = pj.version.includes("-") ? pj.version.split("-")[1].split(".")[0] || "next" : "latest";
   execFileSync("npm", ["publish", tarball, "--provenance", "--access", "public", "--tag", tag], { stdio: "inherit" });
   rmSync(tarball);
   console.log(`published ${pj.name}@${pj.version} (${tag})`);

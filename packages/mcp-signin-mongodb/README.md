@@ -23,6 +23,7 @@ const auth = await createAuthServer({ /* … */ store });
 Collections are named `mcp_signin_<name>` (change the prefix with `collectionPrefix`).
 
 `ensureIndexes()` creates:
+
 - a **partial unique index** on `(subject, clientId, resource)` for active grants, so two parallel approvals can't make two active grants
 - **TTL indexes** on a `deleteAt` field, so MongoDB removes:
   - interactions when they expire
@@ -34,12 +35,13 @@ Collections are named `mcp_signin_<name>` (change the prefix with `collectionPre
 ## What is atomic, and how
 
 Every step where exactly one caller may win is a single conditional write on one document:
+
 - **taking an interaction:** `findOneAndDelete`
 - **using a code:** `findOneAndUpdate` where `usedAt` doesn't exist yet
 - **marking a refresh token used:** `updateOne` where `usedAt` and `revokedAt` don't exist yet
 - **rate limits:** `$inc` with upsert
 
-The store passes the conformance suite from `@zanoo/mcp-signin-testkit`, including 50 parallel callers per race.
+The store passes the conformance suite from `@zanoo/mcp-signin-testkit`, including 50 parallel callers per race. Set `MCP_SIGNIN_TEST_MONGO_URL` to run it against a real server (use a throwaway database); otherwise it runs on mongodb-memory-server.
 
 Client metadata documents are stored as JSON strings, because client-supplied key names could clash with MongoDB's special field names.
 

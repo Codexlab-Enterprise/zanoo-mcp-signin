@@ -14,15 +14,7 @@
  * Sentinel; Cluster is not supported in this version.
  */
 
-import type {
-  CimdCacheEntry,
-  ClientRecord,
-  CodeRecord,
-  GrantRecord,
-  InteractionRecord,
-  RefreshRecord,
-  Store,
-} from "@zanoo/mcp-signin";
+import type { CimdCacheEntry, ClientRecord, CodeRecord, GrantRecord, InteractionRecord, RefreshRecord, Store } from "@zanoo/mcp-signin";
 
 /** The ioredis methods this store uses (a real Redis or ioredis-mock). */
 export interface RedisLike {
@@ -144,7 +136,10 @@ export function redisStore(options: RedisStoreOptions): Store {
         return decode<ClientRecord>(await r.hgetall(k.client(id)), "clientId");
       },
       async put(c) {
-        const m = r.multi().del(k.client(c.clientId)).hset(k.client(c.clientId), ...fields(c));
+        const m = r
+          .multi()
+          .del(k.client(c.clientId))
+          .hset(k.client(c.clientId), ...fields(c));
         if (c.kind === "dcr") m.sadd(k.dcrSet, c.clientId);
         await m.exec();
       },
@@ -171,7 +166,11 @@ export function redisStore(options: RedisStoreOptions): Store {
 
     interactions: {
       async put(x) {
-        await r.multi().hset(k.ix(x.idHash), ...fields(x)).pexpireat(k.ix(x.idHash), x.expiresAt).exec();
+        await r
+          .multi()
+          .hset(k.ix(x.idHash), ...fields(x))
+          .pexpireat(k.ix(x.idHash), x.expiresAt)
+          .exec();
       },
       async get(h, now) {
         const x = decode<InteractionRecord>(await r.hgetall(k.ix(h)), "idHash");
@@ -186,7 +185,11 @@ export function redisStore(options: RedisStoreOptions): Store {
 
     codes: {
       async put(c) {
-        await r.multi().hset(k.code(c.hash), ...fields(c)).pexpireat(k.code(c.hash), c.expiresAt + HOUR).exec();
+        await r
+          .multi()
+          .hset(k.code(c.hash), ...fields(c))
+          .pexpireat(k.code(c.hash), c.expiresAt + HOUR)
+          .exec();
       },
       async consume(h, at) {
         const status = (await r.eval(CONSUME_CODE, 1, k.code(h), JSON.stringify(at))) as string;
@@ -272,7 +275,14 @@ export function redisStore(options: RedisStoreOptions): Store {
         return decode<RefreshRecord>(await r.hgetall(k.rt(h)), "hash");
       },
       async markUsed(h, u) {
-        const n = await r.eval(MARK_USED, 1, k.rt(h), JSON.stringify(u.usedAt), JSON.stringify(u.successorHash), JSON.stringify(u.successorEnc));
+        const n = await r.eval(
+          MARK_USED,
+          1,
+          k.rt(h),
+          JSON.stringify(u.usedAt),
+          JSON.stringify(u.successorHash),
+          JSON.stringify(u.successorEnc),
+        );
         return Number(n) === 1;
       },
       async revokeFamily(familyId, at) {
@@ -290,7 +300,11 @@ export function redisStore(options: RedisStoreOptions): Store {
       },
       async put(id, e) {
         // The server checks staleUntil itself; the key may live a day longer for clean-up only.
-        await r.multi().set(k.cimd(id), JSON.stringify(e)).pexpireat(k.cimd(id), e.staleUntil + DAY).exec();
+        await r
+          .multi()
+          .set(k.cimd(id), JSON.stringify(e))
+          .pexpireat(k.cimd(id), e.staleUntil + DAY)
+          .exec();
       },
     },
 
@@ -298,7 +312,11 @@ export function redisStore(options: RedisStoreOptions): Store {
       async hit(key, windowMs, limit, now) {
         const bucket = Math.floor(now / windowMs);
         const end = (bucket + 1) * windowMs;
-        const res = (await r.multi().incr(k.rate(key, bucket)).pexpireat(k.rate(key, bucket), end + 1000).exec()) as Array<[Error | null, unknown]>;
+        const res = (await r
+          .multi()
+          .incr(k.rate(key, bucket))
+          .pexpireat(k.rate(key, bucket), end + 1000)
+          .exec()) as Array<[Error | null, unknown]>;
         const count = Number(res?.[0]?.[1] ?? 1);
         return count <= limit ? { allowed: true, retryAfterMs: 0 } : { allowed: false, retryAfterMs: Math.max(1, end - now) };
       },

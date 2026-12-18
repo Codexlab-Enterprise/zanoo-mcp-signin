@@ -73,7 +73,15 @@ export async function buildContext(o: AuthServerOptions): Promise<Ctx> {
   const iu = parseUrl(o.interaction?.url ?? "");
   if (!iu || !isHttpsOrLocal(iu) || iu.hash) throw new ConfigError("interaction.url must be an https URL of your login/consent page");
 
-  if (!o.store?.codes || !o.store.refreshTokens || !o.store.grants || !o.store.interactions || !o.store.clients || !o.store.cimdCache || !o.store.rateLimit)
+  if (
+    !o.store?.codes ||
+    !o.store.refreshTokens ||
+    !o.store.grants ||
+    !o.store.interactions ||
+    !o.store.clients ||
+    !o.store.cimdCache ||
+    !o.store.rateLimit
+  )
     throw new ConfigError("store is missing parts; use memoryStore() or a store package");
   if (!o.keys?.signing) throw new ConfigError("keys.signing is required (run `npx mcp-signin keys generate`)");
   const keys = await loadKeyRing(o.keys.signing, o.keys.previous ?? []);
@@ -110,7 +118,8 @@ export async function buildContext(o: AuthServerOptions): Promise<Ctx> {
       if (p) throw new ConfigError(`static client ${sc.clientId}: ${p}`);
     }
     const secretHash = sc.secretHash ?? (sc.secret ? await sha256(sc.secret) : undefined);
-    if (sc.secret !== undefined && sc.secret.length < 32) throw new ConfigError(`static client ${sc.clientId}: secret must be at least 32 characters`);
+    if (sc.secret !== undefined && sc.secret.length < 32)
+      throw new ConfigError(`static client ${sc.clientId}: secret must be at least 32 characters`);
     const method = sc.tokenEndpointAuthMethod ?? (secretHash ? "client_secret_basic" : "none");
     if (method !== "none" && !secretHash) throw new ConfigError(`static client ${sc.clientId} uses ${method} but has no secret`);
     if (method === "none" && secretHash) throw new ConfigError(`static client ${sc.clientId} has a secret but uses "none"`);
@@ -138,7 +147,8 @@ export async function buildContext(o: AuthServerOptions): Promise<Ctx> {
 
   const introspection = new Map<string, string>();
   for (const ic of o.introspection?.clients ?? []) {
-    if (!ic.secret || ic.secret.length < 32) throw new ConfigError(`introspection client ${ic.clientId}: secret must be at least 32 characters`);
+    if (!ic.secret || ic.secret.length < 32)
+      throw new ConfigError(`introspection client ${ic.clientId}: secret must be at least 32 characters`);
     introspection.set(ic.clientId, await sha256(ic.secret));
   }
 
@@ -247,7 +257,10 @@ export async function buildContext(o: AuthServerOptions): Promise<Ctx> {
             await emit({ type: "cimd.failed", clientId, reason: `${reason} (using cached copy)` }, ip);
             doc = cached.document;
           } else {
-            await emit({ type: e instanceof CimdError && e.reason === "blocked_address" ? "cimd.blocked" : "cimd.failed", clientId, reason }, ip);
+            await emit(
+              { type: e instanceof CimdError && e.reason === "blocked_address" ? "cimd.blocked" : "cimd.failed", clientId, reason },
+              ip,
+            );
             throw new OAuthError(
               "invalid_client",
               e instanceof CimdError ? `Client metadata: ${e.message}` : "Could not load the client's metadata",
@@ -348,7 +361,12 @@ export async function authenticateClient(ctx: Ctx, request: Request, form: Map<s
   const method = basicId !== undefined ? "client_secret_basic" : formSecret !== undefined ? "client_secret_post" : "none";
   const client = await ctx.resolveClient(clientId, ip);
   const fail = () =>
-    new OAuthError("invalid_client", "Client authentication failed", 401, method === "client_secret_basic" ? { "www-authenticate": 'Basic realm="oauth"' } : {});
+    new OAuthError(
+      "invalid_client",
+      "Client authentication failed",
+      401,
+      method === "client_secret_basic" ? { "www-authenticate": 'Basic realm="oauth"' } : {},
+    );
   if (client.tokenEndpointAuthMethod !== method) throw fail();
   if (method !== "none") {
     const secret = (basicSecret ?? formSecret)!;
@@ -374,6 +392,8 @@ export async function authenticateIntrospector(ctx: Ctx, request: Request, form:
   }
   const hash = id ? ctx.r.introspection.get(id) : undefined;
   if (!id || !secret || !hash || !constantTimeEqual(await sha256(secret), hash))
-    throw new OAuthError("invalid_client", "Introspection client authentication failed", 401, { "www-authenticate": 'Basic realm="oauth"' });
+    throw new OAuthError("invalid_client", "Introspection client authentication failed", 401, {
+      "www-authenticate": 'Basic realm="oauth"',
+    });
   return id;
 }

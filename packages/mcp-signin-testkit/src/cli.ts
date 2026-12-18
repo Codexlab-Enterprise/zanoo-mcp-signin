@@ -36,19 +36,42 @@ function parse(argv: string[]): (CheckOptions & { json: boolean }) | null {
       return v;
     };
     switch (a) {
-      case "--resource": o.resource = val(); break;
-      case "--client-id": o.clientId = val(); break;
-      case "--client-secret": o.clientSecret = val(); break;
-      case "--redirect-uri": o.redirectUri = val(); break;
-      case "--scope": o.scope = val(); break;
-      case "--resource-b": o.resourceB = val(); break;
-      case "--login-script": o.login = val(); break;
-      case "--timeout": o.timeoutMs = Number(val()); break;
-      case "--dcr": o.dcr = true; break;
-      case "--slow": o.slow = true; break;
-      case "--json": o.json = true; break;
+      case "--resource":
+        o.resource = val();
+        break;
+      case "--client-id":
+        o.clientId = val();
+        break;
+      case "--client-secret":
+        o.clientSecret = val();
+        break;
+      case "--redirect-uri":
+        o.redirectUri = val();
+        break;
+      case "--scope":
+        o.scope = val();
+        break;
+      case "--resource-b":
+        o.resourceB = val();
+        break;
+      case "--login-script":
+        o.login = val();
+        break;
+      case "--timeout":
+        o.timeoutMs = Number(val());
+        break;
+      case "--dcr":
+        o.dcr = true;
+        break;
+      case "--slow":
+        o.slow = true;
+        break;
+      case "--json":
+        o.json = true;
+        break;
       case "-h":
-      case "--help": return null;
+      case "--help":
+        return null;
       default:
         if (a.startsWith("-")) throw new Error(`Unknown option ${a}`);
         positional.push(a);
@@ -80,6 +103,6 @@ async function main() {
 }
 
 main().catch((e: unknown) => {
-  process.stderr.write(`${e instanceof Error ? e.stack ?? e.message : String(e)}\n`);
+  process.stderr.write(`${e instanceof Error ? (e.stack ?? e.message) : String(e)}\n`);
   process.exitCode = 2;
 });

@@ -74,7 +74,10 @@ async function codeGrant(ctx: Ctx, client: ClientRecord, form: Map<string, strin
   if (result.status === "used") {
     // RFC 9700 §4.5: a code used twice may have been stolen; cancel what it produced.
     await ctx.store.refreshTokens.revokeFamily(rec.familyId, now);
-    await ctx.emit({ type: "code.reuse_detected", clientId: rec.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId }, ip);
+    await ctx.emit(
+      { type: "code.reuse_detected", clientId: rec.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId },
+      ip,
+    );
     throw invalidGrant("The code was already used");
   }
   if (rec.expiresAt <= now) throw invalidGrant("The code has expired");
@@ -104,10 +107,28 @@ async function codeGrant(ctx: Ctx, client: ClientRecord, form: Map<string, strin
     expiresAt: now + ctx.r.ttl.refresh,
     familyExpiresAt: now + ctx.r.ttl.refreshMax,
   });
-  const access = await signAccessToken(ctx, { client, subject: rec.subject, resource: rec.resource, scopes: rec.scopes, claims: rec.claims, grantId: rec.grantId });
+  const access = await signAccessToken(ctx, {
+    client,
+    subject: rec.subject,
+    resource: rec.resource,
+    scopes: rec.scopes,
+    claims: rec.claims,
+    grantId: rec.grantId,
+  });
   await ctx.store.grants.touch(rec.grantId, now);
   await ctx.store.clients.touch(client.clientId, now).catch(() => {});
-  await ctx.emit({ type: "token.issued", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId, resource: rec.resource, scopes: rec.scopes }, ip);
+  await ctx.emit(
+    {
+      type: "token.issued",
+      clientId: client.clientId,
+      subject: rec.subject,
+      grantId: rec.grantId,
+      familyId: rec.familyId,
+      resource: rec.resource,
+      scopes: rec.scopes,
+    },
+    ip,
+  );
   return tokenResponse(access, refresh, rec.scopes, ctx);
 }
 
@@ -166,9 +187,19 @@ async function refreshGrant(ctx: Ctx, client: ClientRecord, form: Map<string, st
     if (!latest || latest.revokedAt !== undefined) throw invalidGrant("The refresh token was revoked");
     return reuse(ctx, client, raw, latest, scopes, ip);
   }
-  const access = await signAccessToken(ctx, { client, subject: rec.subject, resource: rec.resource, scopes, claims: rec.claims, grantId: rec.grantId });
+  const access = await signAccessToken(ctx, {
+    client,
+    subject: rec.subject,
+    resource: rec.resource,
+    scopes,
+    claims: rec.claims,
+    grantId: rec.grantId,
+  });
   await ctx.store.grants.touch(rec.grantId, now);
-  await ctx.emit({ type: "refresh.rotated", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId }, ip);
+  await ctx.emit(
+    { type: "refresh.rotated", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId },
+    ip,
+  );
   return tokenResponse(access, next, scopes, ctx);
 }
 
@@ -184,13 +215,26 @@ async function reuse(ctx: Ctx, client: ClientRecord, raw: string, rec: RefreshRe
     if (succ && succ.usedAt === undefined && succ.revokedAt === undefined && succ.expiresAt > now) {
       const succRaw = await openSuccessor(raw, rec.successorEnc);
       if (succRaw && (await sha256(succRaw)) === rec.successorHash) {
-        const access = await signAccessToken(ctx, { client, subject: succ.subject, resource: succ.resource, scopes, claims: succ.claims, grantId: succ.grantId });
-        await ctx.emit({ type: "refresh.retried", clientId: client.clientId, subject: succ.subject, grantId: succ.grantId, familyId: succ.familyId }, ip);
+        const access = await signAccessToken(ctx, {
+          client,
+          subject: succ.subject,
+          resource: succ.resource,
+          scopes,
+          claims: succ.claims,
+          grantId: succ.grantId,
+        });
+        await ctx.emit(
+          { type: "refresh.retried", clientId: client.clientId, subject: succ.subject, grantId: succ.grantId, familyId: succ.familyId },
+          ip,
+        );
         return tokenResponse(access, succRaw, scopes, ctx);
       }
     }
   }
   await ctx.store.refreshTokens.revokeFamily(rec.familyId, now);
-  await ctx.emit({ type: "refresh.reuse_detected", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId }, ip);
+  await ctx.emit(
+    { type: "refresh.reuse_detected", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId },
+    ip,
+  );
   throw invalidGrant("The refresh token was already used");
 }

@@ -22,7 +22,11 @@ interface FReply {
   callNotFound?: () => void;
 }
 interface FInstance {
-  addContentTypeParser(ct: string | string[] | RegExp, opts: { parseAs: "buffer"; bodyLimit?: number }, fn: (req: unknown, body: Buffer, done: (err: Error | null, body?: unknown) => void) => void): void;
+  addContentTypeParser(
+    ct: string | string[] | RegExp,
+    opts: { parseAs: "buffer"; bodyLimit?: number },
+    fn: (req: unknown, body: Buffer, done: (err: Error | null, body?: unknown) => void) => void,
+  ): void;
   removeAllContentTypeParsers?: () => void;
   route(opts: { method: string[]; url: string; handler: (req: FReq, reply: FReply) => Promise<void> }): void;
 }
@@ -32,21 +36,26 @@ export interface FastifyAdapterOptions {
 }
 
 /**
- * @param target the sign-in server (anything with `handle` and `paths`), or
- *   `{ handle, paths }` for a resource server's metadata route.
+ * @param target the sign-in server (`auth`), or a handler that carries its
+ *   paths, such as `resourceServer.handleMetadata`.
  */
-export function fastifyMcpSignin(target: { handle: WebHandler; paths: string[] }, options: FastifyAdapterOptions = {}) {
+export function fastifyMcpSignin(
+  target: { handle: WebHandler; paths: readonly string[] } | (WebHandler & { readonly paths: readonly string[] }),
+  options: FastifyAdapterOptions = {},
+) {
+  const handle: WebHandler = typeof target === "function" ? target : target.handle;
+  const paths = target.paths;
   const getIp = options.getIp ?? ((req: FReq) => req.ip);
   const plugin = async (app: FInstance) => {
     app.removeAllContentTypeParsers?.();
     app.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 64 * 1024 }, (_req, body, done) => done(null, body));
-    for (const url of target.paths) {
+    for (const url of paths) {
       app.route({
         method: ["GET", "POST", "OPTIONS"],
         url,
         handler: async (req, reply) => {
           const body = req.body instanceof Uint8Array ? new Uint8Array(req.body) : undefined;
-          const response = await target.handle(toWebRequest(req.raw, body), { ip: getIp(req) });
+          const response = await handle(toWebRequest(req.raw, body), { ip: getIp(req) });
           reply.hijack();
           await sendWebResponse(reply.raw, response ?? new Response(null, { status: 404 }));
         },

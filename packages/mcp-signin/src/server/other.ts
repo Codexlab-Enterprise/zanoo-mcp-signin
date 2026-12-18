@@ -20,7 +20,10 @@ export async function handleRevoke(ctx: Ctx, request: Request, ip?: string): Pro
   if (rec) {
     if (rec.clientId === client.clientId) {
       await ctx.store.refreshTokens.revokeFamily(rec.familyId, now);
-      await ctx.emit({ type: "token.revoked", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId }, ip);
+      await ctx.emit(
+        { type: "token.revoked", clientId: client.clientId, subject: rec.subject, grantId: rec.grantId, familyId: rec.familyId },
+        ip,
+      );
     }
   } else if (looksLikeJwt(token)) {
     // An access token: the client is disconnecting, so end its grant.
@@ -28,7 +31,16 @@ export async function handleRevoke(ctx: Ctx, request: Request, ip?: string): Pro
     if (claims && claims.client_id === client.clientId && typeof claims.gid === "string") {
       if (await ctx.store.grants.revoke(claims.gid, now)) {
         await ctx.store.refreshTokens.revokeByGrant(claims.gid, now);
-        await ctx.emit({ type: "grant.revoked", clientId: client.clientId, subject: String(claims.sub), grantId: claims.gid, reason: "client_revoked_access_token" }, ip);
+        await ctx.emit(
+          {
+            type: "grant.revoked",
+            clientId: client.clientId,
+            subject: String(claims.sub),
+            grantId: claims.gid,
+            reason: "client_revoked_access_token",
+          },
+          ip,
+        );
       }
     }
   }
@@ -46,7 +58,9 @@ export async function handleRegister(ctx: Ctx, request: Request, ip?: string): P
     const h = request.headers.get("authorization") ?? "";
     const m = /^bearer\s+(.+)$/i.exec(h);
     if (!m || !constantTimeEqual(m[1]!.trim(), dcr.initialAccessToken))
-      throw new OAuthError("invalid_token", "A valid initial access token is required", 401, { "www-authenticate": 'Bearer error="invalid_token"' });
+      throw new OAuthError("invalid_token", "A valid initial access token is required", 401, {
+        "www-authenticate": 'Bearer error="invalid_token"',
+      });
   }
   const body = await readJson(request);
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw metaError("The body must be a JSON object");
@@ -66,7 +80,8 @@ export async function handleRegister(ctx: Ctx, request: Request, ip?: string): P
       throw metaError("grant_types may only contain authorization_code and refresh_token");
   }
   if (b.response_types !== undefined) {
-    if (!Array.isArray(b.response_types) || b.response_types.some((g) => g !== "code")) throw metaError("response_types may only contain code");
+    if (!Array.isArray(b.response_types) || b.response_types.some((g) => g !== "code"))
+      throw metaError("response_types may only contain code");
   }
   const name = b.client_name;
   if (name !== undefined && (typeof name !== "string" || name.length === 0 || name.length > 100))
@@ -133,7 +148,8 @@ export async function handleIntrospect(ctx: Ctx, request: Request, ip?: string):
     return json({ ...c, active: true, token_type: "Bearer" }, 200, { ...NO_STORE });
   }
   const rec = await ctx.store.refreshTokens.get(await sha256(token));
-  if (!rec || rec.revokedAt !== undefined || rec.usedAt !== undefined || rec.expiresAt <= now || rec.familyExpiresAt <= now) return inactive;
+  if (!rec || rec.revokedAt !== undefined || rec.usedAt !== undefined || rec.expiresAt <= now || rec.familyExpiresAt <= now)
+    return inactive;
   const g = await ctx.store.grants.get(rec.grantId);
   if (!g || g.revokedAt !== undefined) return inactive;
   return json(

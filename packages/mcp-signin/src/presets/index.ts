@@ -105,9 +105,7 @@ export const PRESETS: Record<PresetName, Preset> = {
 
 /** The preset a client id belongs to, if any. */
 export function presetForClientId(clientId: string): Preset | undefined {
-  return Object.values(PRESETS).find(
-    (p) => p.clientIds.includes(clientId) || p.clientIdPatterns.some((re) => re.test(clientId)),
-  );
+  return Object.values(PRESETS).find((p) => p.clientIds.includes(clientId) || p.clientIdPatterns.some((re) => re.test(clientId)));
 }
 
 /** An allow rule for CIMD client ids: only the named clients may connect. */

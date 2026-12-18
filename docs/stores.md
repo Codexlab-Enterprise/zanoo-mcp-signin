@@ -2,18 +2,23 @@
 
 A store keeps clients, sign-ins in progress, codes, grants, refresh tokens, the client-document cache and rate-limit counters.
 
-| Store | Package | Use for |
-|---|---|---|
-| Memory | built in (`memoryStore()`) | tests, local development, one process that can lose sign-ins on restart |
-| MongoDB | `@zanoo/mcp-signin-mongodb` | production |
-| Redis | `@zanoo/mcp-signin-redis` | production, or only the short-lived parts |
-| Postgres | `@zanoo/mcp-signin-postgres` | production (`pg` Pool or PGlite) |
+| Store    | Package                      | Use for                                                                 |
+| -------- | ---------------------------- | ----------------------------------------------------------------------- |
+| Memory   | built in (`memoryStore()`)   | tests, local development, one process that can lose sign-ins on restart |
+| MongoDB  | `@zanoo/mcp-signin-mongodb`  | production                                                              |
+| Redis    | `@zanoo/mcp-signin-redis`    | production, or only the short-lived parts                               |
+| Postgres | `@zanoo/mcp-signin-postgres` | production (`pg` Pool or PGlite)                                        |
 
 To mix stores, for example Mongo for grants and refresh tokens and Redis for the rest:
 
 ```ts
 import { composeStore } from "@zanoo/mcp-signin";
-const store = composeStore(mongo, { interactions: redis.interactions, codes: redis.codes, cimdCache: redis.cimdCache, rateLimit: redis.rateLimit });
+const store = composeStore(mongo, {
+  interactions: redis.interactions,
+  codes: redis.codes,
+  cimdCache: redis.cimdCache,
+  rateLimit: redis.rateLimit,
+});
 ```
 
 ## Writing your own store

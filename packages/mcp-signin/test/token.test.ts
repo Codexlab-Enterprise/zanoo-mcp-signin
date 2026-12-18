@@ -16,7 +16,14 @@ describe("code exchange", () => {
     const { header, claims } = h.decode(body.access_token as string);
     expect(header).toMatchObject({ alg: "ES256", typ: "at+jwt" });
     expect(header.kid).toBeTruthy();
-    expect(claims).toMatchObject({ iss: ISSUER, sub: "user-1", aud: RESOURCE, client_id: "local-app", scope: "read write", ownerId: "o-9" });
+    expect(claims).toMatchObject({
+      iss: ISSUER,
+      sub: "user-1",
+      aud: RESOURCE,
+      client_id: "local-app",
+      scope: "read write",
+      ownerId: "o-9",
+    });
     expect(claims.gid).toMatch(/^g_/);
     expect(claims.jti).toBeTruthy();
     expect(claims.exp! - claims.iat!).toBe(3600);
@@ -46,7 +53,14 @@ describe("code exchange", () => {
   it("refuses a missing or malformed verifier", async () => {
     const h = await setup();
     const s = await h.signIn();
-    expect(await err(await h.call("/oauth/token", h.form({ grant_type: "authorization_code", code: s.code, redirect_uri: s.redirectUri, client_id: "local-app" })))).toBe("invalid_request");
+    expect(
+      await err(
+        await h.call(
+          "/oauth/token",
+          h.form({ grant_type: "authorization_code", code: s.code, redirect_uri: s.redirectUri, client_id: "local-app" }),
+        ),
+      ),
+    ).toBe("invalid_request");
     expect(await err(await h.exchange({ ...s, verifier: "short" }))).toBe("invalid_request");
   });
 
@@ -70,7 +84,11 @@ describe("code exchange", () => {
   it("a code is bound to its client, redirect URI and resource [T-TOK-6]", async () => {
     const h = await setup();
     const s1 = await h.signIn();
-    expect(await err(await h.exchange({ ...s1, clientId: "server-app" }, {}, { authorization: `Basic ${btoa(`server-app:${"s".repeat(40)}`)}` }))).toBe("invalid_grant");
+    expect(
+      await err(
+        await h.exchange({ ...s1, clientId: "server-app" }, {}, { authorization: `Basic ${btoa(`server-app:${"s".repeat(40)}`)}` }),
+      ),
+    ).toBe("invalid_grant");
     const s2 = await h.signIn();
     expect(await err(await h.exchange({ ...s2, redirectUri: "http://127.0.0.1:9999/callback" }))).toBe("invalid_grant");
     const s3 = await h.signIn();
@@ -83,7 +101,9 @@ describe("code exchange", () => {
     const h = await setup();
     const s = await h.signIn();
     expect(await err(await h.exchange({ ...s, code: "x".repeat(43) }))).toBe("invalid_grant");
-    expect(await err(await h.call("/oauth/token", h.form({ grant_type: "password", client_id: "local-app" })))).toBe("unsupported_grant_type");
+    expect(await err(await h.call("/oauth/token", h.form({ grant_type: "password", client_id: "local-app" })))).toBe(
+      "unsupported_grant_type",
+    );
   });
 
   it("a revoked grant can't finish its code exchange", async () => {
@@ -161,7 +181,10 @@ describe("refresh", () => {
     const t = await h.tokens();
     const res = await h.call(
       "/oauth/token",
-      h.form({ grant_type: "refresh_token", refresh_token: t.refresh_token }, { authorization: `Basic ${btoa(`server-app:${"s".repeat(40)}`)}` }),
+      h.form(
+        { grant_type: "refresh_token", refresh_token: t.refresh_token },
+        { authorization: `Basic ${btoa(`server-app:${"s".repeat(40)}`)}` },
+      ),
     );
     expect(await err(res)).toBe("invalid_grant");
     expect((await h.refresh(t.refresh_token)).status).toBe(200); // not burnt by the wrong client
@@ -172,7 +195,10 @@ describe("refresh", () => {
     const t = await h.tokens({ scope: "read" });
     expect(await err(await h.refresh(t.refresh_token, "local-app", { scope: "read write" }))).toBe("invalid_scope");
     const t2 = await h.tokens({ scope: "read write" });
-    const narrowed = (await (await h.refresh(t2.refresh_token, "local-app", { scope: "read" })).json()) as { access_token: string; scope: string };
+    const narrowed = (await (await h.refresh(t2.refresh_token, "local-app", { scope: "read" })).json()) as {
+      access_token: string;
+      scope: string;
+    };
     expect(narrowed.scope).toBe("read");
     expect(h.decode(narrowed.access_token).claims.scope).toBe("read");
   });

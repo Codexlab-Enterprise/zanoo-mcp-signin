@@ -14,4 +14,9 @@ export default tseslint.config(
     files: ["**/test/**", "scripts/**", "examples/**", "**/src/cli.ts", "**/src/check/**"],
     rules: { "no-console": "off", "@typescript-eslint/no-explicit-any": "off" },
   },
+  {
+    // The CommonJS smoke test must use require().
+    files: ["**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 );

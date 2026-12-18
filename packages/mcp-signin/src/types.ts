@@ -97,10 +97,7 @@ export interface CimdCacheEntry {
   staleUntil: number;
 }
 
-export type ConsumeResult<T> =
-  | { status: "ok"; record: T }
-  | { status: "used"; record: T }
-  | { status: "missing" };
+export type ConsumeResult<T> = { status: "ok"; record: T } | { status: "used"; record: T } | { status: "missing" };
 
 export interface RateLimitResult {
   allowed: boolean;

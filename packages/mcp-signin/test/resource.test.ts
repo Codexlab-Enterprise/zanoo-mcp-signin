@@ -4,7 +4,14 @@ import { createResourceServer } from "../src/resource/index.js";
 import { ISSUER, RESOURCE, setup, type Harness } from "./harness.js";
 
 const rsFor = (h: Harness, over: Partial<Parameters<typeof createResourceServer>[0]> = {}) =>
-  createResourceServer({ resource: RESOURCE, issuer: ISSUER, jwks: h.auth.jwks, scopesSupported: ["read", "write"], now: () => h.clock.t, ...over });
+  createResourceServer({
+    resource: RESOURCE,
+    issuer: ISSUER,
+    jwks: h.auth.jwks,
+    scopesSupported: ["read", "write"],
+    now: () => h.clock.t,
+    ...over,
+  });
 const req = (auth?: string, path = "/mcp") =>
   new Request(`https://mcp.example.com${path}`, { headers: auth ? { authorization: auth } : {} });
 
@@ -54,7 +61,12 @@ describe("authenticate", () => {
   it("a token for another resource is refused (audience is always checked) [T-RS-3]", async () => {
     const h = await setup();
     const t = await h.tokens();
-    const other = createResourceServer({ resource: "https://other.example.com/mcp", issuer: ISSUER, jwks: h.auth.jwks, now: () => h.clock.t });
+    const other = createResourceServer({
+      resource: "https://other.example.com/mcp",
+      issuer: ISSUER,
+      jwks: h.auth.jwks,
+      now: () => h.clock.t,
+    });
     const r = await other.authenticate(req(`Bearer ${t.access_token}`));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.response.status).toBe(401);
@@ -128,8 +140,15 @@ describe("introspection (RFC 7662)", () => {
     const t = await h.tokens();
     const ask = (token: string, auth = `Basic ${btoa(`rs-1:${secret}`)}`) =>
       h.call("/oauth/introspect", h.form({ token }, { authorization: auth }));
-    expect((await (await ask(t.access_token)).json()) as Record<string, unknown>).toMatchObject({ active: true, sub: "user-1", aud: RESOURCE });
-    expect((await (await ask(t.refresh_token)).json()) as Record<string, unknown>).toMatchObject({ active: true, token_type: "refresh_token" });
+    expect((await (await ask(t.access_token)).json()) as Record<string, unknown>).toMatchObject({
+      active: true,
+      sub: "user-1",
+      aud: RESOURCE,
+    });
+    expect((await (await ask(t.refresh_token)).json()) as Record<string, unknown>).toMatchObject({
+      active: true,
+      token_type: "refresh_token",
+    });
     expect((await ask(t.access_token, `Basic ${btoa("rs-1:wrong")}`)).status).toBe(401);
     await h.auth.grants.revoke(h.decode(t.access_token).claims.gid as string);
     expect(await (await ask(t.access_token)).json()).toEqual({ active: false });

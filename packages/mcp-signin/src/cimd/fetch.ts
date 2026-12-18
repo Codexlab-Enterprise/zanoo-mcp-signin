@@ -24,8 +24,7 @@ export function createFetchFetcher(options: FetchFetcherOptions = {}): CimdFetch
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal"))
       throw new CimdError("blocked_address", `${host} is not a public host`);
-    if (ipKind(host) !== 0 && isBlockedAddress(host))
-      throw new CimdError("blocked_address", `${host} is not a public address`);
+    if (ipKind(host) !== 0 && isBlockedAddress(host)) throw new CimdError("blocked_address", `${host} is not a public address`);
     let res: Response;
     try {
       res = await doFetch(url, {

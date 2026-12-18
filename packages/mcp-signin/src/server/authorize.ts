@@ -50,8 +50,7 @@ export async function handleAuthorize(ctx: Ctx, request: Request, ip?: string): 
 
   let params: Map<string, string>;
   try {
-    params =
-      request.method === "POST" ? await readForm(request) : paramsToMap(new URL(request.url).searchParams);
+    params = request.method === "POST" ? await readForm(request) : paramsToMap(new URL(request.url).searchParams);
   } catch (e) {
     return errorPage("This sign-in link is not valid", e instanceof OAuthError ? e.description : "The request could not be read.");
   }
@@ -215,7 +214,10 @@ export async function approve(ctx: Ctx, id: string, input: ApproveInput, ip?: st
     createdAt: now,
     expiresAt: now + ctx.r.ttl.code,
   });
-  await ctx.emit({ type: "consent.approved", clientId: rec.clientId, subject: input.subject, grantId: grant.id, resource: rec.resource, scopes }, ip);
+  await ctx.emit(
+    { type: "consent.approved", clientId: rec.clientId, subject: input.subject, grantId: grant.id, resource: rec.resource, scopes },
+    ip,
+  );
   return { redirectTo: addParams(rec.redirectUri, { code, state: rec.state, iss: ctx.r.issuer }) };
 }
 

@@ -4,11 +4,11 @@
  *
  * ```ts
  * app.use(toExpress(auth.handle))
- * app.use(toExpress((req) => resourceServer.handleMetadata(req)))
+ * app.use(toExpress(resourceServer.handleMetadata))
  * ```
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { readNodeBody, sendWebResponse, toWebRequest, type WebHandler } from "./shared.js";
+import { mayHandle, readNodeBody, sendWebResponse, toWebRequest, type WebHandler } from "./shared.js";
 
 type Req = IncomingMessage & { ip?: string; body?: unknown; originalUrl?: string; readableEnded?: boolean };
 type Next = (err?: unknown) => void;
@@ -37,6 +37,8 @@ function rebuildBody(req: Req): string | undefined {
 export function toExpress(handler: WebHandler, options: ExpressAdapterOptions = {}) {
   const getIp = options.getIp ?? ((req: Req) => req.ip ?? req.socket?.remoteAddress);
   return async (req: Req, res: ServerResponse, next: Next) => {
+    // Not one of the kit's paths: leave the request (and its body) to your app.
+    if (!mayHandle(handler, req.originalUrl ?? req.url)) return next();
     try {
       let body: Uint8Array | string | undefined;
       if (req.readableEnded || (req as { complete?: boolean }).complete) body = rebuildBody(req);

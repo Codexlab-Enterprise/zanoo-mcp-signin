@@ -96,7 +96,12 @@ describe("authorize: client and redirect checks (never redirect to an unchecked 
 describe("authorize: request checks (error goes back to the client, with iss and state)", () => {
   const errorOf = (loc: string | null) => {
     const u = new URL(loc!);
-    return { error: u.searchParams.get("error"), iss: u.searchParams.get("iss"), state: u.searchParams.get("state"), base: `${u.origin}${u.pathname}` };
+    return {
+      error: u.searchParams.get("error"),
+      iss: u.searchParams.get("iss"),
+      state: u.searchParams.get("state"),
+      base: `${u.origin}${u.pathname}`,
+    };
   };
 
   it("needs PKCE [T-AUTHZ-4]", async () => {
@@ -199,12 +204,22 @@ describe("interaction hand-off", () => {
   it("approve refuses scopes not asked for, reserved claims and bad subjects, without using up the interaction", async () => {
     const h = await setup();
     const a = await h.authorize({ scope: "read" });
-    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", scopes: ["write"] })).rejects.toMatchObject({ code: "invalid_scopes" });
-    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", scopes: [] })).rejects.toMatchObject({ code: "invalid_scopes" });
-    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", claims: { sub: "admin" } })).rejects.toMatchObject({ code: "invalid_claims" });
-    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", claims: { aud: "x" } })).rejects.toMatchObject({ code: "invalid_claims" });
+    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", scopes: ["write"] })).rejects.toMatchObject({
+      code: "invalid_scopes",
+    });
+    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", scopes: [] })).rejects.toMatchObject({
+      code: "invalid_scopes",
+    });
+    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", claims: { sub: "admin" } })).rejects.toMatchObject({
+      code: "invalid_claims",
+    });
+    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", claims: { aud: "x" } })).rejects.toMatchObject({
+      code: "invalid_claims",
+    });
     await expect(h.auth.interactions.approve(a.interaction!, { subject: "" })).rejects.toMatchObject({ code: "invalid_subject" });
-    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", claims: { big: "x".repeat(5000) } })).rejects.toMatchObject({ code: "invalid_claims" });
+    await expect(h.auth.interactions.approve(a.interaction!, { subject: "u1", claims: { big: "x".repeat(5000) } })).rejects.toMatchObject({
+      code: "invalid_claims",
+    });
     expect((await h.auth.interactions.approve(a.interaction!, { subject: "u1" })).redirectTo).toContain("code=");
   });
 

@@ -15,14 +15,7 @@ export { memoryStore, composeStore } from "./store/memory.js";
 export type * from "./types.js";
 export { OAuthError, ConfigError, InteractionError } from "./errors.js";
 export { generateSigningKey, type SigningAlg } from "./tokens/keys.js";
-export {
-  CimdError,
-  isCimdClientId,
-  parseCimdDocument,
-  CIMD_LIMITS,
-  type CimdFetcher,
-  type CimdFetchResult,
-} from "./cimd/index.js";
+export { CimdError, isCimdClientId, parseCimdDocument, CIMD_LIMITS, type CimdFetcher, type CimdFetchResult } from "./cimd/index.js";
 export { createFetchFetcher, type FetchFetcherOptions } from "./cimd/fetch.js";
 export { isBlockedAddress } from "./cimd/address.js";
 export { redirectMatches, checkRedirectUri } from "./urls.js";
