@@ -1,0 +1,27 @@
+{
+  "name": "mcp-signin-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "build": "pnpm -r --filter ./packages/** run build",
+    "test": "vitest run",
+    "typecheck": "pnpm -r --filter ./packages/** run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "threats:check": "node scripts/check-threats.mjs",
+    "changeset": "changeset",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^4.1.12"
+  }
+}
