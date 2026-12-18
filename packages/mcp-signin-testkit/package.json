@@ -1,0 +1,29 @@
+{
+  "name": "@zanoo/mcp-signin-testkit",
+  "version": "0.0.0",
+  "description": "Checks any MCP sign-in (OAuth) server for the mistakes that matter, plus a store conformance suite for @zanoo/mcp-signin.",
+  "license": "MIT",
+  "author": "Zanoo (https://zanoo.in)",
+  "homepage": "https://zanoo.in/mcp-signin",
+  "repository": { "type": "git", "url": "git+https://github.com/zanoo/mcp-signin.git", "directory": "packages/mcp-signin-testkit" },
+  "keywords": ["mcp", "oauth", "conformance", "security", "testing"],
+  "type": "module",
+  "sideEffects": false,
+  "engines": { "node": ">=20.19.0" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "import": "./dist/index.js", "require": "./dist/index.cjs" },
+    "./package.json": "./package.json"
+  },
+  "bin": { "mcp-signin-check": "./dist/cli.js" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": { "@zanoo/mcp-signin": "workspace:^" },
+  "peerDependenciesMeta": { "@zanoo/mcp-signin": { "optional": true } },
+  "devDependencies": { "@zanoo/mcp-signin": "workspace:*" }
+}
